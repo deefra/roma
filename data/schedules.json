@@ -1,0 +1,51 @@
+{
+	"_note": "Daily routines. Each step starts at 'from' (hour of the day, 0-23) and lasts until the next one. 'do' is one of: home (go home and stay inside), work (go to the workplace), buy_bread (go to the bakery if they or their household need bread), wander (spend time at a place), receive (a great man stands at his door to receive visitors in the morning).",
+	"_simplified": "Hours are on an equal 24-hour clock. Romans counted 12 daylight hours that changed with the seasons.",
+	"_verify": "Romans of all classes began the day early; the morning greeting (salutatio) of a great man by his clients took place at dawn or the first hours. Bakers working through the night is common in many periods; check for Rome. Public business in the Forum and Senate was mostly in the morning and early afternoon.",
+	"schedules": {
+		"worker": [
+			{ "from": 0, "do": "home" },
+			{ "from": 6, "do": "buy_bread" },
+			{ "from": 7, "do": "work" },
+			{ "from": 15, "do": "buy_bread" },
+			{ "from": 16, "do": "wander", "place": "forum" },
+			{ "from": 19, "do": "home" }
+		],
+		"baker": [
+			{ "from": 0, "do": "home" },
+			{ "from": 2, "do": "work" },
+			{ "from": 16, "do": "wander", "place": "forum" },
+			{ "from": 19, "do": "home" }
+		],
+		"bakery_worker": [
+			{ "from": 0, "do": "home" },
+			{ "from": 4, "do": "work" },
+			{ "from": 18, "do": "home" }
+		],
+		"household_slave": [
+			{ "from": 0, "do": "home" },
+			{ "from": 6, "do": "buy_bread" },
+			{ "from": 7, "do": "home" },
+			{ "from": 15, "do": "buy_bread" },
+			{ "from": 16, "do": "home" }
+		],
+		"noble": [
+			{ "from": 0, "do": "home" },
+			{ "from": 5, "do": "buy_bread" },
+			{ "from": 6, "do": "receive" },
+			{ "from": 10, "do": "wander", "place": "forum" },
+			{ "from": 14, "do": "home" }
+		],
+		"senator": [
+			{ "from": 0, "do": "home" },
+			{ "from": 6, "do": "receive" },
+			{ "from": 10, "do": "work" },
+			{ "from": 14, "do": "home" }
+		],
+		"noble_lady": [
+			{ "from": 0, "do": "home" },
+			{ "from": 10, "do": "wander", "place": "forum" },
+			{ "from": 13, "do": "home" }
+		]
+	}
+}

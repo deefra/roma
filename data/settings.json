@@ -1,0 +1,17 @@
+{
+	"_note": "General game settings. Safe to change while playtesting.",
+	"day_length_seconds": 600,
+	"_day_length_note": "Real seconds per in-game day. 600 = 10 minutes (owner decision, 2026-12-05). All time-based rules use game time, so this is the only number to change.",
+	"start_month": "ianuarius",
+	"start_day": 1,
+	"start_hour": 7,
+	"_start_note": "Where the calendar begins for a new character (7 = early morning). A placeholder, not tied to any historical date. The start year is still OPEN.",
+	"player_walk_speed": 90,
+	"player_run_speed": 150,
+	"talk_distance": 44,
+	"npc_walk_speed": 45,
+	"zoom": { "default": 2.0, "closest": 3.0, "step": 1.15 },
+	"_zoom_note": "Camera zoom: mouse wheel, or + and - (also on the number pad); 0 resets. 2 = the normal view, higher = closer. The furthest you can zoom out is where the whole width or height of the map fills the window.",
+	"dev_tools": true,
+	"_dev_tools_note": "true = the ` key (left of 1) opens a panel of playtesting shortcuts. Set to false for real players."
+}

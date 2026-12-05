@@ -1,0 +1,43 @@
+{
+	"_doors": "Each building's door is just below the middle of its bottom wall. People walk to doors to go in and out.",
+	"_simplified": "The prototype district. Not a historical map of Rome: buildings are placed for gameplay. Rectangles are [x, y, width, height] in pixels.",
+	"world_size": [1800, 1300],
+	"ground": { "tile": 32, "color_a": "#6f8f4e", "color_b": "#7d9c58" },
+	"road_color": "#a68b5b",
+	"roads": [
+		[0, 720, 1800, 70],
+		[1110, 0, 130, 1300],
+		[630, 0, 60, 1300]
+	],
+	"plaza": {
+		"rect": [700, 450, 400, 300],
+		"color": "#cfc3a5",
+		"label": "Forum Romanum",
+		"label_color": "#5a4a30",
+		"pool": [900, 600]
+	},
+	"places": [
+		{ "id": "forum", "center": [900, 610], "radius": 150 }
+	],
+	"_stalls": "Stalls and counters: a table with an awning. The seller stands on seller_side (default south); customers come from the other side. queue: the direction a line of customers runs, starting in front of the stall.",
+	"stalls": [
+		{ "id": "bakery_counter", "label": "Bread", "rect": [902, 948, 30, 12], "awning": "#c98a3a", "seller_side": "north", "queue": [0, 1] },
+		{ "id": "stall_cloth", "label": "Cloth", "rect": [975, 812, 40, 16], "awning": "#a33a3a" },
+		{ "id": "stall_vegetables", "label": "Vegetables", "rect": [1022, 812, 40, 16], "awning": "#5f7f3a" },
+		{ "id": "stall_wares", "label": "Wares", "rect": [1069, 812, 36, 16], "awning": "#3a5f8f" }
+	],
+	"buildings": [
+		{ "id": "curia", "label": "Curia (Senate House)", "rect": [700, 60, 400, 220], "wall": "#d8cfc0", "roof": "#a0522d" },
+		{ "id": "domus_cornelii", "label": "Domus of the Cornelii", "rect": [1250, 60, 300, 230], "wall": "#e6dcc4", "roof": "#8c3b2e" },
+		{ "id": "domus_fabii", "label": "Domus of the Fabii", "rect": [1250, 370, 300, 230], "wall": "#e6dcc4", "roof": "#8c3b2e" },
+		{ "id": "temple_jupiter", "label": "Temple of Jupiter", "rect": [100, 100, 320, 260], "wall": "#f2efe6", "roof": "#6b7f8c" },
+		{ "id": "insula_1", "label": "Insula (tenement)", "rect": [100, 800, 240, 200], "wall": "#b59a78", "roof": "#6e5640" },
+		{ "id": "insula_2", "label": "Insula (tenement)", "rect": [380, 800, 240, 200], "wall": "#b59a78", "roof": "#6e5640" },
+		{ "id": "insula_3", "label": "Insula (tenement)", "rect": [100, 1060, 240, 180], "wall": "#a68b6a", "roof": "#5e4a36" },
+		{ "id": "insula_4", "label": "Insula (tenement)", "rect": [380, 1060, 240, 180], "wall": "#a68b6a", "roof": "#5e4a36" },
+		{ "id": "bakery", "label": "Bakery", "rect": [900, 880, 90, 50], "wall": "#c9a36b", "roof": "#8a5a2b" },
+		{ "id": "market", "label": "Market", "rect": [1040, 880, 90, 50], "wall": "#c9a36b", "roof": "#8a5a2b" },
+		{ "id": "workshop", "label": "Cobbler", "rect": [720, 820, 90, 50], "wall": "#c9a36b", "roof": "#8a5a2b" },
+		{ "id": "domus_vettii", "label": "Domus of the Vettii", "rect": [1280, 830, 240, 180], "wall": "#e6dcc4", "roof": "#8c3b2e" }
+	]
+}

@@ -1,0 +1,60 @@
+{
+	"_simplified": "Four presets over the two axes (order and census class) to keep character creation quick. See GAME_DESIGN.md 3.1.",
+	"_note": "Standing and money are gameplay numbers, not historical figures. Money is coin in hand, in asses, not total wealth. The poorer stations keep the prototype's balance (a poor citizen starts with about two shifts' pay); census-based wealth comes later.",
+	"_verify": "Tunic stripes: senators are usually described as wearing a broad purple stripe (latus clavus) and equestrians a narrow one (angustus clavus). The colours here are placeholders from the prototype.",
+	"date_range": { "from_bc": 140, "to_bc": 44 },
+	"stations": [
+		{
+			"id": "patrician",
+			"name": "Patrician",
+			"difficulty": "Easy",
+			"order": "patrician",
+			"census_class": "senatorial",
+			"standing": 85,
+			"money": 9600,
+			"tunic": "#f0ead8",
+			"stripe": "#7b2d8e",
+			"spawn": [1180, 340],
+			"description": "Born into one of the old noble families. Doors open for you and the road to consul is short, but you start with expectations to live up to."
+		},
+		{
+			"id": "equestrian",
+			"name": "Equestrian",
+			"difficulty": "Moderate",
+			"order": "plebeian",
+			"census_class": "equestrian",
+			"standing": 55,
+			"money": 4800,
+			"tunic": "#e8dcc0",
+			"stripe": "#a33a3a",
+			"spawn": [900, 790],
+			"description": "A wealthy businessman of the equestrian order. You have money and respect from commoners, but the old families look down on you."
+		},
+		{
+			"id": "plebeian",
+			"name": "Plebeian",
+			"difficulty": "Hard",
+			"order": "plebeian",
+			"census_class": "ordinary",
+			"standing": 25,
+			"money": 48,
+			"tunic": "#8b6b4a",
+			"stripe": "",
+			"spawn": [650, 765],
+			"description": "A free citizen of modest means. You can vote, but nobody important cares what you think. Work hard and find patrons."
+		},
+		{
+			"id": "poor_citizen",
+			"name": "Poor Citizen",
+			"difficulty": "Very hard",
+			"order": "plebeian",
+			"census_class": "proletarian",
+			"standing": 8,
+			"money": 12,
+			"tunic": "#7d7770",
+			"stripe": "",
+			"spawn": [250, 765],
+			"description": "You live in a crowded tenement and count every coin. The powerful will ignore you, their attendants will push you away, and rising bread prices hit you first."
+		}
+	]
+}

@@ -1,0 +1,59 @@
+{
+	"_units": "All money is in asses (1 sestertius = 4 asses, 1 denarius = 16 asses).",
+	"_simplified": "Rough figures, to be tuned in playtesting. A loaf at about 2 asses and labour at about 12 asses a day follow research/prices.md (the loaf price is an inference, not an attested figure). Other numbers keep the prototype's balance.",
+	"bread": {
+		"_how_it_works": "Each day before dawn the baker bakes enough for the district's expected demand (supply_ratio x demand, give or take supply_variation), if he can afford the grain. The day's price is set by how scarce bread is: normal_price x demand / supply. When the stock runs out, nobody else gets bread that day. Laws can change supply and price for some days (laws.json).",
+		"normal_price": 2,
+		"min_price": 1,
+		"max_price": 20,
+		"loaves_per_person_per_day": 1.15,
+		"supply_ratio": 1.15,
+		"supply_variation": 0.15,
+		"grain_cost_per_loaf": 1,
+		"expensive_at": 4,
+		"hunger_relief": 35,
+		"eat_when_hunger": 45,
+		"loaves_to_keep": 2,
+		"counter": "bakery_counter",
+		"deliveries": [
+			{ "hour": 5, "share": 0.5 },
+			{ "hour": 9, "share": 0.25 },
+			{ "hour": 13, "share": 0.25 }
+		],
+		"_deliveries_note": "The baker bakes the whole day's bread in the small hours and carries it to the counter (a stall in map.json) in batches: each delivery is that share of the day's baking; the last takes whatever is left. First he keeps back what his own household needs. VERIFY how bread was usually sold (see GAME_DESIGN.md decision log).",
+		"serve_minutes": 4,
+		"errand_retry_minutes": 60,
+		"_errand_note": "Besides their routine shopping times, people fetch bread whenever someone they shop for has none left and they have free time (not working). If the counter is empty when they get there, they try again after errand_retry_minutes.",
+		"front_wait_minutes": 10,
+		"_queue_note": "The bakery serves a line, one customer every serve_minutes (game minutes). A customer at the front who does not buy within front_wait_minutes is passed over.",
+		"_keep_note": "When people shop, they buy until everyone they shop for has this many loaves."
+	},
+	"work": {
+		"pay": [5, 7],
+		"hours": 6,
+		"hunger_cost": 12,
+		"max_standing": 60,
+		"_note": "Hauling crates for the merchant: half a day's work at about 12 asses a day (Cicero, Pro Roscio Comoedo 28; see research/prices.md). People at or above max_standing are not offered this work."
+	},
+	"survival": {
+		"start_hunger": 10,
+		"days_from_full_to_starving": 2.5,
+		"collapse_money_lost": 6,
+		"collapse_hours_lost": 6,
+		"hunger_after_collapse": 65
+	},
+	"charity": {
+		"coin": 1,
+		"popularity_gain": 1
+	},
+	"unrest": {
+		"daily_decrease": 8,
+		"restless_at": 55,
+		"per_restless_person": 2,
+		"per_hungry_person": 4,
+		"hungry_at": 80,
+		"calm_when_at_most": 1,
+		"_hunger_note": "Unrest follows hunger. Each night it rises by per_restless_person for every named person at or above restless_at hunger, plus per_hungry_person more for every one at or above hungry_at (starving). It only calms down (by daily_decrease) on nights when no more than calm_when_at_most people are restless and no law people resent is in force (laws.json, reputation).",
+		"popularity_loss_when_bread_expensive": 1
+	}
+}

@@ -1,0 +1,17 @@
+{
+	"_simplified": "Wages are rough placeholders around the 12 asses a day of an unskilled labourer (research/prices.md). Paid when the working day ends. The baker earns from selling bread instead of a wage.",
+	"_fields": "wage: asses per day worked. hire_chance: for casual work, the chance of being taken on each morning. style: how the work looks. 'stand' = stays near the workplace. 'indoors' = works inside the workplace building, stepping out now and then; indoor_share is how much of the shift is spent inside. 'stall' = stands behind a market stall (the workplace is a stall in map.json) and now and then fetches goods from the store building (indoor_share = how often). 'carry' = carries loads from the workplace to the buildings in carry_to and walks back for the next. work_wander: how far they move around their spot while working.",
+	"jobs": {
+		"baker": { "name": "baker", "wage": 0, "style": "indoors", "indoor_share": 0.85, "work_wander": 6 },
+		"bakery_worker": { "name": "bakery worker", "wage": 0, "style": "stall", "indoor_share": 0.0, "store": "bakery", "work_wander": 2 },
+		"merchant": { "name": "merchant", "wage": 16, "style": "stand", "work_wander": 8 },
+		"wares_seller": { "name": "stall keeper", "wage": 10, "style": "stall", "indoor_share": 0.15, "store": "market", "work_wander": 3 },
+		"cobbler": { "name": "cobbler", "wage": 14, "style": "indoors", "indoor_share": 0.8, "work_wander": 6 },
+		"cloth_seller": { "name": "cloth seller", "wage": 12, "style": "stall", "indoor_share": 0.15, "store": "market", "work_wander": 3 },
+		"vegetable_seller": { "name": "vegetable seller", "wage": 10, "style": "stall", "indoor_share": 0.15, "store": "market", "work_wander": 3 },
+		"labourer": { "name": "labourer", "wage": 12, "style": "carry", "carry_to": ["bakery", "workshop", "domus_cornelii", "domus_fabii", "domus_vettii", "insula_1", "insula_2", "insula_3", "insula_4"], "work_wander": 10 },
+		"porter": { "name": "porter", "wage": 12, "style": "carry", "carry_to": ["bakery", "workshop", "domus_cornelii", "domus_fabii", "domus_vettii", "insula_1", "insula_2", "insula_3", "insula_4"], "work_wander": 10 },
+		"day_labourer": { "name": "day labourer", "wage": 12, "hire_chance": 0.4, "style": "carry", "carry_to": ["bakery", "workshop", "domus_cornelii", "domus_fabii", "domus_vettii", "insula_1", "insula_2", "insula_3", "insula_4"], "work_wander": 10 },
+		"household_slave": { "name": "household slave", "wage": 0 }
+	}
+}

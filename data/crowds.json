@@ -1,0 +1,24 @@
+{
+	"_note": "Unnamed people the game creates as needed: a retinue of attendants for nobles, beggars that multiply when bread is expensive. (Angry crowds are the district's own hungry people: society.json, protest.) Areas are [x, y, width, height] in pixels.",
+	"attendant": {
+		"_note": "A noble's retinue (comites): the slaves, freedmen and clients who escorted a great man in public. Only magistrates had lictors; these are not lictors. Owner decision 2026-12-05, replacing the prototype's 'guards'.",
+		"_verify": "How roughly a retinue would keep low-status people away from its patron.",
+		"_simplified": "Every retinue is two identical attendants. Later they can be individual slaves, freedmen and clients with their own records.",
+		"name": "Attendant of {name}",
+		"standing": 40,
+		"tunic": "#8f7f66",
+		"offsets": [[-20, 6], [20, 6]],
+		"_offsets_note": "Where attendants walk, relative to their master."
+	},
+	"beggar": {
+		"_note": "Number of beggars = min + one more for every 'price_step' asses that bread costs above its normal price, up to max.",
+		"name": "Beggar",
+		"standing": 0,
+		"tunic": "#5b4b3a",
+		"wander": 70,
+		"area": [130, 1030, 470, 0],
+		"min": 1,
+		"max": 10,
+		"price_step": 1
+	}
+}

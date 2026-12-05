@@ -1,0 +1,33 @@
+{
+	"_verify": "Month names and lengths of the pre-Julian Republican calendar (a 355-day year) as commonly given, e.g. in Macrobius, Saturnalia 1.13-14, and Censorinus, De Die Natali 20. Not yet checked against those texts.",
+	"_simplified": "No intercalary month (mensis intercalaris) yet, so every year has 355 days. Dates show a plain day number ('12 Martius') instead of counting back from the Kalends, Nones and Ides. Romans divided daylight into 12 hours whose length changed with the seasons; the game uses an equal 24-hour clock internally and only shows the part of the day.",
+	"date_range": {
+		"from_bc": 140,
+		"to_bc": 46,
+		"_verify": "The Julian calendar replaced this one from 45 BC. If a start year after 46 BC is chosen, a second calendar file will be needed."
+	},
+	"months": [
+		{ "id": "ianuarius", "name": "Ianuarius", "days": 29 },
+		{ "id": "februarius", "name": "Februarius", "days": 28 },
+		{ "id": "martius", "name": "Martius", "days": 31 },
+		{ "id": "aprilis", "name": "Aprilis", "days": 29 },
+		{ "id": "maius", "name": "Maius", "days": 31 },
+		{ "id": "iunius", "name": "Iunius", "days": 29 },
+		{ "id": "quintilis", "name": "Quintilis", "days": 31 },
+		{ "id": "sextilis", "name": "Sextilis", "days": 29 },
+		{ "id": "september", "name": "September", "days": 29 },
+		{ "id": "october", "name": "October", "days": 31 },
+		{ "id": "november", "name": "November", "days": 29 },
+		{ "id": "december", "name": "December", "days": 29 }
+	],
+	"_parts_of_day_note": "Plain English names for the part of the day shown on screen. Game convenience, not a historical claim.",
+	"parts_of_day": [
+		{ "from_hour": 0, "name": "night" },
+		{ "from_hour": 5, "name": "dawn" },
+		{ "from_hour": 7, "name": "morning" },
+		{ "from_hour": 11, "name": "midday" },
+		{ "from_hour": 14, "name": "afternoon" },
+		{ "from_hour": 18, "name": "evening" },
+		{ "from_hour": 21, "name": "night" }
+	]
+}

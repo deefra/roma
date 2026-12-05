@@ -1,0 +1,494 @@
+extends Node
+## Content: loads every data file in res://data/ when the game starts and
+## checks it for mistakes.
+##
+## Game rules read people, prices, text and laws from here instead of having
+## them written into the code. That way the same engine can later run
+## different content (for example the story mode).
+##
+## This script is an "autoload": Godot creates it once at startup and any
+## script can reach it by the name `Content` (see project.godot).
+##
+## In the JSON files, any key starting with "_" (such as "_note", "_verify" or
+## "_simplified") is a note for humans. The game ignores it.
+
+const DATA_DIR := "res://data/"
+
+## Roles the game code knows how to handle. Every person in people.json must
+## use one of these. A new role needs new code as well as new data.
+const KNOWN_ROLES := ["noble", "baker", "merchant", "townsperson"]
+## Activities the game knows how to carry out (schedules.json).
+const KNOWN_ACTIVITIES := ["home", "work", "buy_bread", "wander", "receive"]
+
+var settings: Dictionary = {}
+var calendar: Dictionary = {}
+var social: Dictionary = {}
+var stations: Array = []
+var people: Array = []
+var crowds: Dictionary = {}
+var map: Dictionary = {}
+var economy: Dictionary = {}
+var laws: Dictionary = {}
+var dialogue: Dictionary = {}
+## Witnesses, opinions, gossip and patronage (society.json).
+var society: Dictionary = {}
+## Job id -> job (jobs.json).
+var jobs: Dictionary = {}
+## Schedule id -> list of steps (schedules.json).
+var schedules: Dictionary = {}
+
+## Every problem found while loading. Empty means all content is fine.
+var errors: PackedStringArray = []
+
+
+func _ready() -> void:
+	load_all()
+
+
+func load_all() -> void:
+	errors.clear()
+	settings = _load_file("settings.json")
+	calendar = _load_file("calendar.json")
+	social = _load_file("social.json")
+	map = _load_file("map.json")
+	crowds = _load_file("crowds.json")
+	economy = _load_file("economy.json")
+	laws = _load_file("laws.json")
+	dialogue = _load_file("dialogue.json")
+	society = _load_file("society.json")
+	var station_file := _load_file("stations.json")
+	var people_file := _load_file("people.json")
+	var jobs_file := _load_file("jobs.json")
+	var schedules_file := _load_file("schedules.json")
+
+	# Only check the details once every file could at least be read.
+	if errors.is_empty():
+		_check_file("stations.json", station_file, {"date_range?": "dict", "stations": "array"})
+		_check_file("people.json", people_file, {"people": "array"})
+		_check_file("jobs.json", jobs_file, {"jobs": "dict"})
+		_check_file("schedules.json", schedules_file, {"schedules": "dict"})
+	if errors.is_empty():
+		stations = station_file["stations"]
+		people = people_file["people"]
+		jobs = jobs_file["jobs"]
+		schedules = schedules_file["schedules"]
+		_validate_all()
+
+	for e in errors:
+		push_error("[Content] " + e)
+	if errors.is_empty():
+		print("[Content] All data files loaded and checked.")
+
+
+# ---------------------------------------------------------------------------
+# Small helpers other scripts use to turn JSON values into Godot values.
+# ---------------------------------------------------------------------------
+
+static func to_vec2(a: Array) -> Vector2:
+	return Vector2(float(a[0]), float(a[1]))
+
+
+static func to_rect(a: Array) -> Rect2:
+	return Rect2(float(a[0]), float(a[1]), float(a[2]), float(a[3]))
+
+
+## Colour from text like "#a0522d". An empty string means "no colour".
+static func to_color(s: String) -> Color:
+	return Color(0, 0, 0, 0) if s == "" else Color(s)
+
+
+func find_station(id: String) -> Dictionary:
+	for s: Dictionary in stations:
+		if s["id"] == id:
+			return s
+	return {}
+
+
+## Display name of an order or census class, e.g. social_name("orders", "patrician").
+func social_name(list_key: String, id: String) -> String:
+	for entry: Dictionary in social.get(list_key, []):
+		if entry["id"] == id:
+			return entry["name"]
+	return "Unknown"
+
+
+# ---------------------------------------------------------------------------
+# Loading
+# ---------------------------------------------------------------------------
+
+func _load_file(file: String) -> Dictionary:
+	var path := DATA_DIR + file
+	if not FileAccess.file_exists(path):
+		errors.append("%s: file not found" % file)
+		return {}
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(path)) != OK:
+		errors.append("%s, line %d: %s" % [file, json.get_error_line(), json.get_error_message()])
+		return {}
+	if typeof(json.data) != TYPE_DICTIONARY:
+		errors.append("%s: the file should start with { and end with }" % file)
+		return {}
+	return json.data
+
+
+# ---------------------------------------------------------------------------
+# Checking. Each check describes which fields an entry must have and what
+# kind of value each holds. A "?" after a field name means it is optional.
+# ---------------------------------------------------------------------------
+
+func _validate_all() -> void:
+	var date_range := {"from_bc": "int", "to_bc": "int"}
+
+	# settings.json
+	_check_file("settings.json", settings, {
+		"day_length_seconds": "number", "start_month": "string", "start_day": "int",
+		"start_hour": "number", "player_walk_speed": "number", "player_run_speed": "number",
+		"talk_distance": "number", "npc_walk_speed": "number", "zoom": "dict", "dev_tools?": "bool"})
+	if typeof(settings.get("zoom")) == TYPE_DICTIONARY:
+		_check("settings.json, zoom", settings["zoom"], {"default": "number", "closest": "number", "step": "number"})
+	if _is_num(settings.get("day_length_seconds")) and float(settings["day_length_seconds"]) <= 0:
+		_fail("settings.json", "day_length_seconds must be more than 0")
+
+	# calendar.json
+	if _check_file("calendar.json", calendar, {"date_range": "dict", "months": "array", "parts_of_day": "array"}):
+		_check("calendar.json, date_range", calendar["date_range"], date_range)
+		var month_ids := _check_list("calendar.json", "months", calendar["months"], {"id": "string", "name": "string", "days": "int"})
+		_check_list("calendar.json", "parts_of_day", calendar["parts_of_day"], {"from_hour": "number", "name": "string"})
+		var start_month: Variant = settings.get("start_month")
+		if not month_ids.has(start_month):
+			_fail("settings.json", "start_month \"%s\" is not a month id in calendar.json" % start_month)
+		else:
+			for m: Dictionary in calendar["months"]:
+				if m["id"] == start_month and _is_num(settings.get("start_day")) \
+						and (int(settings["start_day"]) < 1 or int(settings["start_day"]) > int(m["days"])):
+					_fail("settings.json", "start_day %d does not exist in %s" % [int(settings["start_day"]), m["name"]])
+
+	# social.json
+	var order_ids: Array = []
+	var census_ids: Array = []
+	if _check_file("social.json", social, {"date_range": "dict", "orders": "array", "census_classes": "array"}):
+		_check("social.json, date_range", social["date_range"], date_range)
+		var entry_schema := {"id": "string", "name": "string", "description": "string"}
+		order_ids = _check_list("social.json", "orders", social["orders"], entry_schema)
+		census_ids = _check_list("social.json", "census_classes", social["census_classes"], entry_schema)
+
+	# stations.json
+	var station_ids := _check_list("stations.json", "stations", stations, {
+		"id": "string", "name": "string", "difficulty": "string", "order": "string",
+		"census_class": "string", "standing": "int", "money": "int", "tunic": "color",
+		"stripe": "color_or_empty", "spawn": "pair", "description": "string"})
+	if station_ids.is_empty():
+		_fail("stations.json", "there must be at least one station")
+	for i in stations.size():
+		var s: Dictionary = stations[i]
+		var where := "stations.json, entry %d (%s)" % [i + 1, s.get("id", "?")]
+		if not order_ids.has(s.get("order")):
+			_fail(where, "order \"%s\" is not listed in social.json" % s.get("order"))
+		if not census_ids.has(s.get("census_class")):
+			_fail(where, "census_class \"%s\" is not listed in social.json" % s.get("census_class"))
+
+	# map.json (checked first: people refer to its buildings)
+	var building_ids: Array = []
+	var place_ids: Array = []
+	var stall_ids: Array = []
+	if _check_file("map.json", map, {
+			"world_size": "pair", "ground": "dict", "road_color": "color",
+			"roads": "array", "plaza": "dict", "places": "array", "stalls?": "array", "buildings": "array"}):
+		_check("map.json, ground", map["ground"], {"tile": "int", "color_a": "color", "color_b": "color"})
+		_check("map.json, plaza", map["plaza"], {"rect": "rect", "color": "color", "label": "string", "label_color": "color", "pool": "pair"})
+		for i in map["roads"].size():
+			if _type_problem(map["roads"][i], "rect") != "":
+				_fail("map.json, road %d" % (i + 1), "should be four numbers like [0, 720, 1800, 70]")
+		building_ids = _check_list("map.json", "buildings", map["buildings"], {"id": "string", "label": "string", "rect": "rect", "wall": "color", "roof": "color"})
+		place_ids = _check_list("map.json", "places", map["places"], {"id": "string", "center": "pair", "radius": "number"})
+		if map.has("stalls"):
+			stall_ids = _check_list("map.json", "stalls", map["stalls"], {"id": "string", "label": "string", "rect": "rect", "awning": "color", "seller_side?": "string", "queue?": "pair"})
+			for st: Dictionary in map["stalls"]:
+				if not ["north", "south"].has(st.get("seller_side", "south")):
+					_fail("map.json, stall \"%s\"" % st.get("id", "?"), "seller_side should be \"north\" or \"south\"")
+
+	# jobs.json and schedules.json
+	for job_id: String in jobs:
+		if not job_id.begins_with("_"):
+			var jw := "jobs.json, job \"%s\"" % job_id
+			if not _check(jw, jobs[job_id], {
+					"name": "string", "wage": "int", "hire_chance?": "number", "style?": "string", "indoor_share?": "number",
+					"store?": "string", "carry_to?": "array", "work_wander?": "number"}):
+				continue
+			var job: Dictionary = jobs[job_id]
+			var style: String = job.get("style", "stand")
+			if not ["stand", "indoors", "stall", "carry"].has(style):
+				_fail(jw, "style should be \"stand\", \"indoors\", \"stall\" or \"carry\"")
+			if style == "stall" and not building_ids.has(job.get("store", "")):
+				_fail(jw, "a stall job needs a \"store\": the building its goods are fetched from")
+			if style == "carry":
+				var targets: Array = job.get("carry_to", [])
+				if targets.is_empty():
+					_fail(jw, "a carry job needs \"carry_to\": a list of buildings to carry loads to")
+				for t: Variant in targets:
+					if not building_ids.has(t):
+						_fail(jw, "carry_to: \"%s\" is not a building in map.json" % t)
+	for schedule_id: String in schedules:
+		if schedule_id.begins_with("_"):
+			continue
+		var steps: Variant = schedules[schedule_id]
+		var where := "schedules.json, \"%s\"" % schedule_id
+		if typeof(steps) != TYPE_ARRAY or steps.is_empty():
+			_fail(where, "should be a list of steps")
+			continue
+		var last := -1
+		for i in steps.size():
+			if not _check("%s step %d" % [where, i + 1], steps[i], {"from": "int", "do": "string", "place?": "string"}):
+				continue
+			var step: Dictionary = steps[i]
+			if i == 0 and int(step["from"]) != 0:
+				_fail(where, "the first step must start at hour 0")
+			if int(step["from"]) <= last or int(step["from"]) > 23:
+				_fail("%s step %d" % [where, i + 1], "hours must go up, between 0 and 23")
+			last = int(step["from"])
+			if not KNOWN_ACTIVITIES.has(step["do"]):
+				_fail("%s step %d" % [where, i + 1], "\"%s\" is not a known activity. Known: %s" % [step["do"], ", ".join(KNOWN_ACTIVITIES)])
+			if step["do"] == "wander" and not (place_ids.has(step.get("place")) or building_ids.has(step.get("place"))):
+				_fail("%s step %d" % [where, i + 1], "wander needs a \"place\" from map.json")
+
+	# people.json
+	var person_ids := _check_list("people.json", "people", people, {
+		"id": "string", "name": "string", "role": "string", "standing": "int",
+		"position?": "pair", "tunic": "color", "stripe?": "color_or_empty",
+		"attendants?": "bool", "order?": "string", "census_class?": "string", "money?": "int",
+		"status?": "string", "owner?": "string", "home": "string", "job?": "string",
+		"workplace?": "string", "schedule": "string", "shops?": "string", "habit?": "string"})
+	for i in people.size():
+		var p: Dictionary = people[i]
+		var where := "people.json, entry %d (%s)" % [i + 1, p.get("id", "?")]
+		if p.get("id") == "player":
+			_fail(where, "the id \"player\" is reserved for the player")
+		if not KNOWN_ROLES.has(p.get("role")):
+			_fail(where, "role \"%s\" is unknown. Known roles: %s" % [p.get("role"), ", ".join(KNOWN_ROLES)])
+		if p.get("order", "") != "" and not order_ids.has(p["order"]):
+			_fail(where, "order \"%s\" is not listed in social.json" % p["order"])
+		if p.get("census_class", "") != "" and not census_ids.has(p["census_class"]):
+			_fail(where, "census_class \"%s\" is not listed in social.json" % p["census_class"])
+		if not building_ids.has(p.get("home")):
+			_fail(where, "home \"%s\" is not a building in map.json" % p.get("home"))
+		if p.get("workplace", "") != "" and not (building_ids.has(p["workplace"]) or place_ids.has(p["workplace"]) or stall_ids.has(p["workplace"])):
+			_fail(where, "workplace \"%s\" is not a building, place or stall in map.json" % p["workplace"])
+		if jobs.get(p.get("job", ""), {}).get("style", "") == "stall" and not stall_ids.has(p.get("workplace", "")):
+			_fail(where, "a stall job needs a stall from map.json as its workplace")
+		if not schedules.has(p.get("schedule")):
+			_fail(where, "schedule \"%s\" is not in schedules.json" % p.get("schedule"))
+		if p.get("job", "") != "" and not jobs.has(p["job"]):
+			_fail(where, "job \"%s\" is not in jobs.json" % p["job"])
+		if not ["free", "enslaved"].has(p.get("status", "free")):
+			_fail(where, "status should be \"free\" or \"enslaved\"")
+		if p.get("status", "free") == "enslaved" and not person_ids.has(p.get("owner", "")):
+			_fail(where, "an enslaved person needs an \"owner\" from people.json")
+		if p.has("habit") and not society.get("routine", {}).get("habits", {}).has(p["habit"]):
+			_fail(where, "habit \"%s\" is not listed in society.json, routine, habits" % p["habit"])
+		if not ["self", "household", "none"].has(p.get("shops", "self")):
+			_fail(where, "shops should be \"self\", \"household\" or \"none\"")
+
+	# crowds.json
+	if _check_file("crowds.json", crowds, {"attendant": "dict", "beggar": "dict"}):
+		if _check("crowds.json, attendant", crowds["attendant"], {"name": "string", "standing": "int", "tunic": "color", "offsets": "array"}):
+			for off: Variant in crowds["attendant"]["offsets"]:
+				if _type_problem(off, "pair") != "":
+					_fail("crowds.json, attendant", "each offset should be two numbers like [-45, 0]")
+		_check("crowds.json, beggar", crowds["beggar"], {
+			"name": "string", "standing": "int", "tunic": "color", "wander": "number",
+			"area": "rect", "min": "int", "max": "int", "price_step": "number"})
+
+	# economy.json
+	if _check_file("economy.json", economy, {
+			"bread": "dict", "work": "dict", "survival": "dict",
+			"charity": "dict", "unrest": "dict"}):
+		_check("economy.json, bread", economy["bread"], {
+			"normal_price": "int", "min_price": "int", "max_price": "int",
+			"loaves_per_person_per_day": "number", "supply_ratio": "number", "supply_variation": "number",
+			"grain_cost_per_loaf": "int", "expensive_at": "int", "hunger_relief": "number", "eat_when_hunger": "number", "loaves_to_keep": "int", "serve_minutes": "number", "errand_retry_minutes": "number", "front_wait_minutes": "number", "counter": "string", "deliveries": "array"})
+		var bread_cfg: Dictionary = economy["bread"]
+		var counter_found := false
+		for st: Variant in map.get("stalls", []):
+			if typeof(st) == TYPE_DICTIONARY and st.get("id") == bread_cfg.get("counter"):
+				counter_found = true
+		if bread_cfg.has("counter") and not counter_found:
+			_fail("economy.json, bread", "counter \"%s\" is not a stall in map.json" % bread_cfg["counter"])
+		if typeof(bread_cfg.get("deliveries")) == TYPE_ARRAY:
+			var last_hour := -1
+			for i in bread_cfg["deliveries"].size():
+				var dw := "economy.json, bread, delivery %d" % (i + 1)
+				if _check(dw, bread_cfg["deliveries"][i], {"hour": "int", "share": "number"}):
+					var h := int(bread_cfg["deliveries"][i]["hour"])
+					if h <= last_hour or h > 23:
+						_fail(dw, "delivery hours must go up, between 0 and 23")
+					last_hour = h
+			if bread_cfg["deliveries"].is_empty():
+				_fail("economy.json, bread", "deliveries needs at least one delivery")
+		_check("economy.json, work", economy["work"], {"pay": "pair", "hours": "number", "hunger_cost": "number", "max_standing": "int"})
+		_check("economy.json, survival", economy["survival"], {
+			"start_hunger": "number", "days_from_full_to_starving": "number", "collapse_money_lost": "int",
+			"collapse_hours_lost": "number", "hunger_after_collapse": "number"})
+		_check("economy.json, charity", economy["charity"], {"coin": "int", "popularity_gain": "int"})
+		_check("economy.json, unrest", economy["unrest"], {"daily_decrease": "int", "restless_at": "number", "per_restless_person": "int", "per_hungry_person": "int", "hungry_at": "number", "calm_when_at_most": "int", "popularity_loss_when_bread_expensive": "int"})
+
+	# laws.json
+	if _check_file("laws.json", laws, {"rules": "dict", "laws": "array"}):
+		_check("laws.json, rules", laws["rules"], {"min_standing": "int", "cooldown_days": "int"})
+		_check_list("laws.json", "laws", laws["laws"], {"id": "string", "name": "string", "summary": "string", "cost": "int", "effects": "dict", "message": "string", "reputation?": "dict"})
+		for i in laws["laws"].size():
+			var law: Variant = laws["laws"][i]
+			if typeof(law) == TYPE_DICTIONARY and law.has("effects"):
+				if _check("laws.json, law %d effects" % (i + 1), law["effects"], {
+					"money?": "int", "standing?": "int", "popularity?": "int", "unrest?": "int",
+					"market?": "dict", "set_flags?": "array"}):
+					if law["effects"].has("market"):
+						_check("laws.json, law %d market" % (i + 1), law["effects"]["market"], {
+							"supply_multiply": "number", "price_multiply": "number", "days": "int"})
+			if typeof(law) == TYPE_DICTIONARY and law.has("reputation"):
+				_check("laws.json, law %d reputation" % (i + 1), law["reputation"], {
+					"knows": "number", "while_hungry?": "number", "hungry_at?": "number",
+					"job_while_in_force?": "dict", "indifferent_roles?": "array"})
+
+	# society.json
+	if _check_file("society.json", society, {"witness": "dict", "opinion": "dict", "reactions": "dict", "gossip": "dict", "routine": "dict", "protest": "dict", "memory_days": "int", "patronage": "dict"}):
+		_check("society.json, witness", society["witness"], {"steal_distance": "number", "sight_range": "number", "hearing_range": "number"})
+		_check("society.json, opinion", society["opinion"], {"victim": "number", "saw": "number", "heard": "number", "told": "number", "paid_back": "number", "client_protection": "number"})
+		_check("society.json, reactions", society["reactions"], {"refuse_trade_at": "int", "tier_down_one_at": "int", "tier_down_two_at": "int", "tier_up_one_at": "int"})
+		_check("society.json, gossip", society["gossip"], {"home_chance": "number", "delivery_chance": "number", "shop_chance": "number", "street_range": "number", "street_cooldown_minutes": "number", "chat_chance": "number", "chat_minutes": "pair", "chat_share_chance": "number"})
+		if _check("society.json, routine", society.get("routine", {}), {"daily_variation_minutes": "number", "habits": "dict"}):
+			for h: String in society["routine"]["habits"]:
+				_check("society.json, routine, habit \"%s\"" % h, society["routine"]["habits"][h], {"all": "number", "leave_wander": "number"})
+		if _check("society.json, protest", society.get("protest", {}), {"hungry_at": "number", "calm_at": "number", "protest_minutes": "number", "hours": "pair",
+				"again_after_minutes": "number", "never_roles": "array", "never_status": "array", "follow": "dict"}):
+			_check("society.json, protest follow", society["protest"]["follow"], {
+				"max_followers": "int", "notice_range": "number", "speed": "number", "lose_distance": "number",
+				"follow_minutes": "number", "rest_minutes": "number", "shout_every_minutes": "pair"})
+		_check("society.json, patronage", society["patronage"], {"min_standing_gap": "int", "client_standing_bonus": "int", "salutatio_hours": "pair", "gift_chance": "number", "gift": "pair", "break_standing_loss": "int"})
+
+	# dialogue.json
+	if _check_file("dialogue.json", dialogue, {
+			"role_groups": "dict", "default_group": "string", "greetings": "dict",
+			"attendant_turns_away": "string", "beggar": "dict", "protest": "dict", "law_talk": "dict", "rumors": "dict", "bread_line": "dict", "patronage": "dict", "theft": "dict"}):
+		var tiers := {"2": "string", "1": "string", "0": "string", "-1": "string", "-2": "string"}
+		for group: String in dialogue["greetings"]:
+			if not group.begins_with("_"):
+				_check("dialogue.json, greetings \"%s\"" % group, dialogue["greetings"][group], tiers)
+		var groups: Array = dialogue["role_groups"].values()
+		groups.append(dialogue["default_group"])
+		for group: Variant in groups:
+			if not dialogue["greetings"].has(group):
+				_fail("dialogue.json", "greeting group \"%s\" is used but has no greetings" % group)
+		_check("dialogue.json, beggar", dialogue["beggar"], {"to_superior": "string", "to_others": "string"})
+		_check("dialogue.json, protest", dialogue["protest"], {"start_following": "string", "gave_up": "string", "complaint": "string", "shouts": "array"})
+		_check("dialogue.json, rumors", dialogue["rumors"], {"quiet": "string", "unrest": "string", "expensive_bread": "string", "unpopular": "string"})
+		var line_lines := {}
+		for k: String in ["wait_your_turn", "join", "joined", "join_prompt", "in_line", "waiting_prompt", "your_turn_prompt", "left", "empty_more_coming", "empty_line", "sold_out_today"]:
+			line_lines[k] = "string"
+		_check("dialogue.json, bread_line", dialogue["bread_line"], line_lines)
+		var patron_lines := {}
+		for k: String in ["offer", "accept", "refuse_thief", "greet", "greet_gift", "greet_no_gift", "already_greeted", "reminder", "broken"]:
+			patron_lines[k] = "string"
+		_check("dialogue.json, patronage", dialogue["patronage"], patron_lines)
+		var theft_lines := {}
+		for k: String in ["confront", "confront_pay", "confront_refuse", "paid", "refused", "refuse_trade", "refuse_trade_master", "victim", "saw", "heard", "told", "told_unknown"]:
+			theft_lines[k] = "string"
+		_check("dialogue.json, theft", dialogue["theft"], theft_lines)
+
+
+func _check_file(file: String, data: Dictionary, schema: Dictionary) -> bool:
+	return _check(file, data, schema)
+
+
+## Checks every entry of a list. Returns the ids found, and reports duplicates.
+func _check_list(file: String, list_name: String, list: Array, schema: Dictionary) -> Array:
+	var ids: Array = []
+	for i in list.size():
+		var entry: Variant = list[i]
+		var label: String = str(entry.get("id", "?")) if typeof(entry) == TYPE_DICTIONARY else "?"
+		var where := "%s, %s entry %d (%s)" % [file, list_name, i + 1, label]
+		if not _check(where, entry, schema):
+			continue
+		if entry.has("id"):
+			if ids.has(entry["id"]):
+				_fail(where, "id \"%s\" is used more than once" % entry["id"])
+			ids.append(entry["id"])
+	return ids
+
+
+func _check(where: String, value: Variant, schema: Dictionary) -> bool:
+	if typeof(value) != TYPE_DICTIONARY:
+		_fail(where, "should be an object written in { }")
+		return false
+	var d: Dictionary = value
+	var ok := true
+	for key: String in schema:
+		var optional := key.ends_with("?")
+		var field := key.trim_suffix("?")
+		if not d.has(field):
+			if not optional:
+				_fail(where, "missing field \"%s\"" % field)
+				ok = false
+			continue
+		var problem := _type_problem(d[field], schema[key])
+		if problem != "":
+			_fail(where, "field \"%s\" %s" % [field, problem])
+			ok = false
+	for field: Variant in d:
+		if typeof(field) == TYPE_STRING and field.begins_with("_"):
+			continue
+		if not (schema.has(field) or schema.has(str(field) + "?")):
+			_fail(where, "unknown field \"%s\" (a typo?)" % field)
+			ok = false
+	return ok
+
+
+func _type_problem(v: Variant, kind: String) -> String:
+	match kind:
+		"string":
+			if typeof(v) != TYPE_STRING:
+				return "should be text in quotes"
+		"number":
+			if not _is_num(v):
+				return "should be a number"
+		"int":
+			if not _is_num(v) or float(v) != floorf(float(v)):
+				return "should be a whole number"
+		"bool":
+			if typeof(v) != TYPE_BOOL:
+				return "should be true or false"
+		"array":
+			if typeof(v) != TYPE_ARRAY:
+				return "should be a list written in [ ]"
+		"dict":
+			if typeof(v) != TYPE_DICTIONARY:
+				return "should be an object written in { }"
+		"color":
+			if typeof(v) != TYPE_STRING or not Color.html_is_valid(v):
+				return "should be a colour like \"#a0522d\""
+		"color_or_empty":
+			if typeof(v) != TYPE_STRING or (v != "" and not Color.html_is_valid(v)):
+				return "should be a colour like \"#a0522d\", or \"\" for none"
+		"pair":
+			if not _is_num_list(v, 2):
+				return "should be two numbers like [10, 20]"
+		"rect":
+			if not _is_num_list(v, 4):
+				return "should be four numbers like [x, y, width, height]"
+	return ""
+
+
+func _is_num(v: Variant) -> bool:
+	return typeof(v) == TYPE_INT or typeof(v) == TYPE_FLOAT
+
+
+func _is_num_list(v: Variant, count: int) -> bool:
+	if typeof(v) != TYPE_ARRAY or v.size() != count:
+		return false
+	for x: Variant in v:
+		if not _is_num(x):
+			return false
+	return true
+
+
+func _fail(where: String, problem: String) -> void:
+	errors.append("%s: %s" % [where, problem])

@@ -1,0 +1,106 @@
+{
+	"_note": "The named people of the district (vertical slice, GAME_DESIGN.md 8.1). All are fictional (2.2). Each has a home and a daily schedule (schedules.json); most have a job (jobs.json). 'position' is optional: people start at their home door. 'order' and 'census_class' are left empty where not decided.",
+	"_naming": "Naming rules (GAME_DESIGN.md 2.2): real family names may be used for fictional people, but not famous family + surname pairs (no 'Cornelius Scipio'). Women take the feminine form of their father's family name (Fabia, Livia, Fulvia).",
+	"_verify": "Check that 'Gaius Vettius Rufus' is not a known historical person. Tertius (a free stall keeper) is a common Latin name; check it suits a poor free man of the period. Slave names: Syrus, Eros and Phoebe are Greek or ethnic names of the kind often given to enslaved people; check they suit the period.",
+	"_fields": "status: 'free' or 'enslaved'. owner: who owns an enslaved person. shops: 'self' (buys their own bread), 'household' (buys bread for everyone at home who doesn't shop, plus people they own), 'none' (fed by their household). money is in asses. All money figures are SIMPLIFIED placeholders.",
+	"people": [
+		{
+			"id": "titus_baker", "name": "Titus the Baker", "role": "baker",
+			"order": "plebeian", "census_class": "ordinary",
+			"standing": 32, "money": 100, "tunic": "#e8dcc0",
+			"home": "insula_2", "job": "baker", "workplace": "bakery", "schedule": "baker", "habit": "steady", "shops": "household"
+		},
+		{
+			"id": "syrus", "name": "Syrus", "role": "townsperson",
+			"status": "enslaved", "owner": "titus_baker",
+			"standing": 5, "tunic": "#9a8f7a",
+			"home": "bakery", "job": "bakery_worker", "workplace": "bakery_counter", "schedule": "bakery_worker", "habit": "steady", "shops": "none",
+			"_note": "Works the oven and the counter. Sleeps at the bakery."
+		},
+		{
+			"id": "quintus_merchant", "name": "Quintus the Merchant", "role": "merchant",
+			"standing": 38, "money": 300, "tunic": "#e8dcc0",
+			"home": "insula_1", "job": "merchant", "workplace": "market", "schedule": "worker", "habit": "lingers", "shops": "self",
+			"_note": "Stands outside the market during working hours, where anyone can ask him for work. Tertius keeps his stall."
+		},
+		{
+			"id": "tertius", "name": "Tertius", "role": "townsperson",
+			"standing": 12, "money": 15, "tunic": "#7d7770",
+			"home": "insula_4", "job": "wares_seller", "workplace": "stall_wares", "schedule": "worker", "habit": "steady", "shops": "self",
+			"_note": "A free man paid by Quintus to keep his stall of wares."
+		},
+		{
+			"id": "sextus_cobbler", "name": "Sextus the Cobbler", "role": "townsperson",
+			"standing": 20, "money": 40, "tunic": "#8b6b4a",
+			"home": "insula_2", "job": "cobbler", "workplace": "workshop", "schedule": "worker", "habit": "early_riser", "shops": "self"
+		},
+		{
+			"id": "livia", "name": "Livia", "role": "townsperson",
+			"standing": 25, "money": 30, "tunic": "#4a6b8b",
+			"home": "insula_1", "job": "cloth_seller", "workplace": "stall_cloth", "schedule": "worker", "habit": "homebody", "shops": "self"
+		},
+		{
+			"id": "decimus", "name": "Decimus", "role": "townsperson",
+			"standing": 22, "money": 20, "tunic": "#5a7a4a",
+			"home": "insula_1", "job": "labourer", "workplace": "market", "schedule": "worker", "habit": "lingers", "shops": "self"
+		},
+		{
+			"id": "aulus_porter", "name": "Aulus the Porter", "role": "townsperson",
+			"standing": 8, "money": 10, "tunic": "#7d7770",
+			"home": "insula_3", "job": "porter", "workplace": "market", "schedule": "worker", "habit": "late", "shops": "self"
+		},
+		{
+			"id": "fulvia", "name": "Fulvia", "role": "townsperson",
+			"standing": 6, "money": 8, "tunic": "#7d7770",
+			"home": "insula_3", "job": "vegetable_seller", "workplace": "stall_vegetables", "schedule": "worker", "habit": "early_riser", "shops": "self"
+		},
+		{
+			"id": "spurius", "name": "Spurius", "role": "townsperson",
+			"standing": 10, "money": 4, "tunic": "#7d7770",
+			"home": "insula_4", "job": "day_labourer", "workplace": "market", "schedule": "worker", "habit": "lingers", "shops": "self",
+			"_note": "Looks for work each morning and is not always hired. The first to go hungry."
+		},
+		{
+			"id": "marcus_cornelius", "name": "Marcus Cornelius", "role": "noble",
+			"standing": 90, "money": 50000, "tunic": "#f0ead8", "stripe": "#7b2d8e", "attendants": true,
+			"home": "domus_cornelii", "schedule": "noble", "habit": "steady", "shops": "none"
+		},
+		{
+			"id": "eros", "name": "Eros", "role": "townsperson",
+			"status": "enslaved", "owner": "marcus_cornelius",
+			"standing": 5, "tunic": "#9a8f7a",
+			"home": "domus_cornelii", "job": "household_slave", "schedule": "household_slave", "habit": "early_riser", "shops": "household",
+			"_note": "Buys bread for the household each morning."
+		},
+		{
+			"id": "lucius_fabius", "name": "Senator Lucius Fabius", "role": "noble",
+			"standing": 85, "money": 40000, "tunic": "#f0ead8", "stripe": "#7b2d8e", "attendants": true,
+			"home": "domus_fabii", "workplace": "curia", "schedule": "senator", "habit": "steady", "shops": "none"
+		},
+		{
+			"id": "fabia", "name": "Fabia", "role": "noble",
+			"standing": 80, "tunic": "#f0ead8", "stripe": "#7b2d8e", "attendants": true,
+			"home": "domus_fabii", "schedule": "noble_lady", "habit": "late", "shops": "none",
+			"_note": "Daughter of Lucius Fabius."
+		},
+		{
+			"id": "phoebe", "name": "Phoebe", "role": "townsperson",
+			"status": "enslaved", "owner": "lucius_fabius",
+			"standing": 5, "tunic": "#9a8f7a",
+			"home": "domus_fabii", "job": "household_slave", "schedule": "household_slave", "habit": "steady", "shops": "household"
+		},
+		{
+			"id": "gaius_rufus", "name": "Gaius Vettius Rufus (equestrian)", "role": "noble",
+			"census_class": "equestrian",
+			"standing": 55, "money": 8000, "tunic": "#e8dcc0", "stripe": "#a33a3a",
+			"home": "domus_vettii", "schedule": "noble", "habit": "lingers", "shops": "none",
+			"_note": "A lesser man of means with no retinue: the first rung of the ladder, and the patron a poor citizen can reach. Philemon buys his bread."
+		},
+		{
+			"id": "philemon", "name": "Philemon", "role": "townsperson",
+			"status": "enslaved", "owner": "gaius_rufus",
+			"standing": 5, "tunic": "#9a8f7a",
+			"home": "domus_vettii", "job": "household_slave", "schedule": "household_slave", "habit": "late", "shops": "household"
+		}
+	]
+}

@@ -1,0 +1,38 @@
+{
+	"_note": "The two separate parts of a Roman's station (GAME_DESIGN.md 3.1). Order is fixed at birth. Census class can rise or fall during a life.",
+	"date_range": { "from_bc": 140, "to_bc": 44 },
+	"orders": [
+		{
+			"id": "patrician",
+			"name": "Patrician",
+			"description": "Descended from the old patrician families. Hereditary. VERIFY which priesthoods and offices were limited to patricians in this period."
+		},
+		{
+			"id": "plebeian",
+			"name": "Plebeian",
+			"description": "Every citizen not of patrician descent, from the poorest to some of the richest and most powerful families. Hereditary. VERIFY which offices (such as tribune of the plebs) were limited to plebeians."
+		}
+	],
+	"census_classes": [
+		{
+			"id": "senatorial",
+			"name": "Senatorial",
+			"description": "Members of the Senate and their families, in practice among the wealthiest. VERIFY whether any separate senatorial property qualification existed before Augustus."
+		},
+		{
+			"id": "equestrian",
+			"name": "Equestrian",
+			"description": "Wealth above the equestrian property threshold; the commercial class. VERIFY the threshold and how the equestrian order's status changed between 140 and 44 BC. Do not use Augustan figures."
+		},
+		{
+			"id": "ordinary",
+			"name": "Ordinary citizen",
+			"description": "Citizens with some property, registered in the census classes. VERIFY the class structure for this period."
+		},
+		{
+			"id": "proletarian",
+			"name": "Proletarian",
+			"description": "Citizens with little or no property (proletarii, capite censi), counted only by head in the census."
+		}
+	]
+}

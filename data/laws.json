@@ -1,0 +1,44 @@
+{
+	"_note": "Two demonstration laws from the prototype. They are fictional and not modelled on specific Roman laws. Their only purpose is to show decisions at the top changing life below.",
+	"_simplified": "The player speaks in the Senate in favour of a measure, and if the Senate backs it, it becomes law at once. In the Republic, laws were proposed by magistrates (such as consuls, praetors or tribunes of the plebs) and voted on by an assembly; the Senate debated and advised. The 'standing 60+' rule is a prototype stand-in for being a senator. All of this is replaced when politics is built (build step 6). Owner decision 2026-12-05.",
+	"_verify": "The Public Grain Dole resembles a real measure: Gaius Gracchus's grain law (lex frumentaria, c. 123 BC) sold grain to citizens at a fixed low price. It could later become a real, date-tagged law.",
+	"_units": "Money in asses.",
+	"_market": "A law's 'market' effect changes the bakery's bread supply and price for some days, starting at once. Less bread means some people go without.",
+	"_reputation": "What people think of the player for a law. When it passes, people at the Forum and the nobles hear at once; then the news spreads like any gossip (society.json). knows: opinion change for knowing the player pushed it. while_hungry: extra change while the law is in force and the person is at least hungry_at hungry. job_while_in_force: extra change for people with that job while it is in force (the baker gets less grain). indifferent_roles: people who don't care either way. The memory fades after memory_days like any other.",
+	"_verify_reputation": "Owner decision 2026-12-05: nobles are indifferent to both laws (they are not hungry, and the player is one of them). VERIFY how the senatorial class would have regarded a grain monopoly or a grain dole; senators opposed the real grain law of Gaius Gracchus, so nobles may in fact approve the monopoly and resent the dole.",
+	"rules": {
+		"min_standing": 60,
+		"cooldown_days": 3
+	},
+	"laws": [
+		{
+			"id": "grain_monopoly",
+			"name": "Grain Monopoly Act",
+			"summary": "you profit, bread prices soar, the people will be furious",
+			"cost": 0,
+			"effects": {
+				"money": 4800,
+				"market": { "supply_multiply": 0.5, "price_multiply": 1.5, "days": 10 },
+				"unrest": 15,
+				"popularity": -25,
+				"set_flags": ["profiteer"]
+			},
+			"reputation": { "knows": -15, "while_hungry": -30, "hungry_at": 55, "job_while_in_force": { "baker": -15 }, "indifferent_roles": ["noble"] },
+			"message": "The Senate backs you and the Grain Monopoly Act becomes law. You profit. Bread now costs {bread_price} a loaf. Crowds begin to gather..."
+		},
+		{
+			"id": "grain_dole",
+			"name": "Public Grain Dole",
+			"summary": "you pay for it, cheaper bread, the people love you",
+			"cost": 3200,
+			"effects": {
+				"popularity": 20,
+				"standing": 3,
+				"market": { "supply_multiply": 1.4, "price_multiply": 1.0, "days": 10 },
+				"unrest": -30
+			},
+			"reputation": { "knows": 15, "indifferent_roles": ["noble"] },
+			"message": "The Senate backs you and the Public Grain Dole becomes law. The people cheer your name."
+		}
+	]
+}

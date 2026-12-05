@@ -1,0 +1,71 @@
+{
+	"_note": "How people notice, remember, talk and judge (GAME_DESIGN.md 4.6, 8.1), and the patron-client link (4.3). All numbers are gameplay values to tune in playtesting.",
+	"witness": {
+		"_note": "Distances in pixels. Anyone outside, within sight_range and with nothing solid in between, sees a crime. steal_distance: how close to the front of the bread counter you must be to grab a loaf. If anyone sees it, everyone within hearing_range (even indoors) hears the shouting.",
+		"steal_distance": 20,
+		"sight_range": 160,
+		"hearing_range": 110
+	},
+	"opinion": {
+		"_note": "How much a memory of a theft by the player lowers someone's opinion of them (laws have their own numbers in laws.json, reputation) (opinion runs from -100 to 100). Several memories add up. paid_back is added if the player paid for what they took. client_protection multiplies the total for people of lower standing than the player's patron.",
+		"victim": -60,
+		"saw": -40,
+		"heard": -30,
+		"told": -20,
+		"paid_back": 30,
+		"client_protection": 0.5
+	},
+	"reactions": {
+		"_note": "At or below refuse_trade_at, sellers won't trade with the player. Opinion also lowers the usual standing-based greeting by one step at tier_down_one_at and two steps at tier_down_two_at, and raises it one step at tier_up_one_at (a law people liked).",
+		"refuse_trade_at": -35,
+		"tier_down_one_at": -20,
+		"tier_down_two_at": -50,
+		"tier_up_one_at": 15
+	},
+	"gossip": {
+		"_note": "Chances that a memory is passed on: at home each night between people who live together; from the bread seller to the baker when he delivers bread; at the bakery counter from whoever serves to each customer; and in the street. In the street, two people who pass within street_range pixels stop to talk with chat_chance (at most once per street_cooldown_minutes for each pair). They stand together for chat_minutes, and each memory passes with chat_share_chance.",
+		"home_chance": 0.9,
+		"delivery_chance": 1.0,
+		"shop_chance": 0.5,
+		"street_range": 40,
+		"street_cooldown_minutes": 240,
+		"chat_chance": 0.3,
+		"chat_minutes": [4, 12],
+		"chat_share_chance": 0.4
+	},
+	"routine": {
+		"_note": "Makes daily routines less mechanical. Each day, every step of a person's routine (after midnight) starts up to daily_variation_minutes earlier or later. On top of that, each person has a habit from the list below (set in people.json). all = minutes added to every step; leave_wander = extra minutes added to the step that ends time spent at a place such as the Forum (positive = lingers, negative = leaves early). These are gameplay personalities, not history.",
+		"daily_variation_minutes": 30,
+		"habits": {
+			"steady": { "all": 0, "leave_wander": 0 },
+			"early_riser": { "all": -25, "leave_wander": 0 },
+			"late": { "all": 20, "leave_wander": 0 },
+			"lingers": { "all": 0, "leave_wander": 45 },
+			"homebody": { "all": 0, "leave_wander": -40 }
+		}
+	},
+	"protest": {
+		"_note": "A named person who is hungry (hungry_at), has free time (not on a shift; a day labourer not hired counts as free) and cannot get bread (the counter is empty or they cannot afford it) goes to the Forum angry (only between hours[0] and hours[1]) for protest_minutes, or until they can eat. Then they go back to their day, and may protest again after again_after_minutes. Hunger never makes anyone skip work (owner decision 2026-12-05). People in never_roles or never_status don't protest.",
+		"_verify": "Enslaved people are left out: publicly protesting would have been dangerous for them. Nobles are not hungry. Check both.",
+		"hungry_at": 55,
+		"calm_at": 40,
+		"protest_minutes": 120,
+		"hours": [6, 21],
+		"again_after_minutes": 90,
+		"never_roles": ["noble"],
+		"never_status": ["enslaved"],
+		"follow": { "max_followers": 3, "notice_range": 200, "speed": 80, "lose_distance": 220, "follow_minutes": 60, "rest_minutes": 120, "shout_every_minutes": [8, 16] },
+		"_follow_note": "Protesters who blame the player for a law (laws.json, reputation) and see them (within notice_range) follow them for follow_minutes and shout at them now and then. They walk at speed (the player walks at 90 in settings.json), so walking away steadily shakes them off once they are lose_distance behind. Then they go back to the Forum and won't follow again for rest_minutes."
+	},
+	"memory_days": 30,
+	"patronage": {
+		"_note": "The morning greeting (salutatio). A man may offer himself as client to someone at least min_standing_gap above him. While a client, his standing gets client_standing_bonus (seen with a great man). Greeting the patron during salutatio_hours, once a day, may bring a small gift. While a great man is receiving at his door, his attendants let callers approach. If the patron learns of a theft by his client, the link breaks: the bonus is lost and break_standing_loss more.",
+		"_verify": "The salutatio is well attested for the late Republic. A regular gift to clients (sportula, later a fixed cash sum) is mostly described in imperial sources; the gift here is SIMPLIFIED.",
+		"min_standing_gap": 20,
+		"client_standing_bonus": 10,
+		"salutatio_hours": [6, 10],
+		"gift_chance": 0.5,
+		"gift": [2, 4],
+		"break_standing_loss": 10
+	}
+}

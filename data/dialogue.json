@@ -1,0 +1,115 @@
+{
+	"_note": "What people say. {name} becomes the player's name, {noble} the noble's name. Greetings depend on how the player's standing compares to the listener's: 2 = you far outrank them (awe), 1 = respect, 0 = equals, -1 = dismissive, -2 = they ignore you.",
+	"role_groups": {
+		"attendant": "attendant",
+		"noble": "noble",
+		"baker": "trader",
+		"merchant": "trader"
+	},
+	"default_group": "common",
+	"greetings": {
+		"attendant": {
+			"2": "\"Salve, dominus! My master will be honoured. Please, come through.\"",
+			"1": "\"Salve, citizen. My master is in good spirits today.\"",
+			"0": "\"If you have business with my master, wait your turn.\"",
+			"-1": "\"Keep your distance. My master has no time for the likes of you.\"",
+			"-2": "\"Off with you, before we drive you off!\""
+		},
+		"noble": {
+			"2": "\"{name}! You honour me by speaking to me. Rome is fortunate to have you.\"",
+			"1": "\"Ah, {name}. A pleasure. Do walk with me a moment.\"",
+			"0": "\"Salve, {name}. We move in the same circles, I think.\"",
+			"-1": "\"State your business, and be quick about it.\"",
+			"-2": "(They look straight through you, as if you were not there.)"
+		},
+		"trader": {
+			"2": "\"An honour to serve you at my stall, dominus!\"",
+			"1": "\"Salve, {name}! The best goods in Rome, and for you a fair price.\"",
+			"0": "\"Salve, friend. What can I get you?\"",
+			"-1": "\"Coin is coin. What do you need?\"",
+			"-2": "\"If you have coin, speak. If not, move along.\""
+		},
+		"common": {
+			"2": "(They bow their head and stammer.) \"{name}... I... what an honour. Command me, please.\"",
+			"1": "\"Salve, {name}. How may I serve you?\"",
+			"0": "\"Salve. Fine day in Rome, isn't it?\"",
+			"-1": "\"What do you want? I've no time for the likes of you.\"",
+			"-2": "(They look past you as though you were not there.)"
+		}
+	},
+	"attendant_turns_away": "(The attendants close ranks around {noble}.) \"Back! Our master does not speak to the likes of you.\"",
+	"beggar": {
+		"to_superior": "\"A coin, dominus... the gods will bless you.\"",
+		"to_others": "\"A coin, friend? Anything at all...\""
+	},
+	"protest": {
+		"_note": "Hungry people protesting at the Forum. {who} is the protester, {name} the player.",
+		"start_following": "{who} recognises you and starts following you.",
+		"gave_up": "{who} stops following you.",
+		"complaint": "\"No bread at the counter, and nothing to buy it with if there were. Something has to change.\"",
+		"shouts": [
+			"\"There goes {name}, fat on our bread!\"",
+			"\"I haven't eaten in days while you count your coins!\"",
+			"\"Shame on you, {name}! Shame!\"",
+			"\"How much did our hunger pay you, senator?\"",
+			"\"Give us bread, not laws for the rich!\""
+		]
+	},
+	"law_talk": {
+		"_note": "What people say about a law the player pushed, by law id. hungry: while the law is in force and they are hungry; knows: otherwise.",
+		"grain_monopoly": {
+			"hungry": "\"You're the one who pushed that grain law. I haven't eaten properly in days, and it's your doing.\"",
+			"knows": "\"So you're the one behind the grain law. People won't forget that.\""
+		},
+		"grain_dole": {
+			"knows": "\"You're the one who got us cheap grain. The gods keep you.\""
+		}
+	},
+	"rumors": {
+		"quiet": "\"All is quiet, thank the gods.\"",
+		"unrest": "\"They say the Senate passed a law that enriches a few while the rest of us pay for it.\"",
+		"expensive_bread": "\"Bread costs a fortune lately. People are starting to sleep in the streets.\"",
+		"unpopular": "\"People mutter about you, {name}. Not kindly.\""
+	},
+	"bread_line": {
+		"_note": "The line at the bakery counter. {count} = how many people are ahead of the player; {server} = who is serving.",
+		"wait_your_turn": "\"There's a line, friend. Wait your turn like everyone else.\"",
+		"join": "Join the line",
+		"joined": "You join the back of the line.",
+		"join_prompt": "[E]  Join the bread line ({count} waiting)",
+		"in_line": "\"You'll be served when it's your turn.\" ({count} ahead of you)",
+		"waiting_prompt": "In the bread line: {count} ahead of you. Move to leave the line.",
+		"your_turn_prompt": "[E]  Your turn: buy bread from {server}",
+		"left": "You step out of the line.",
+		"empty_more_coming": "\"Nothing left on the counter. The next batch comes out at about hour {hour}.\"",
+		"empty_line": "\"That's all for now! More bread at about hour {hour}.\" The line breaks up.",
+		"sold_out_today": "\"Sold out for today. Come back tomorrow, before dawn.\""
+	},
+	"patronage": {
+		"_note": "The patron-client link. {patron} is the great man's name, {gift} a sum of money.",
+		"offer": "Offer yourself as his client",
+		"accept": "{patron} looks you over and nods. \"Very well. Come to my door in the mornings, and when I need you, I will call on you.\"",
+		"refuse_thief": "\"I have heard what you did at the bakery. I take no thieves into my house.\"",
+		"greet": "Greet your patron (morning salutatio)",
+		"greet_gift": "You join the crowd at {patron}'s door and give him good morning. He hands you {gift} with a word of thanks.",
+		"greet_no_gift": "You join the crowd at {patron}'s door and give him good morning. He nods to you in passing.",
+		"already_greeted": "You have already greeted him this morning.",
+		"reminder": "You are his client. Clients greet their patron at his door in the morning, between hours {from} and {to}.",
+		"broken": "Word of your theft has reached {patron}. His door is closed to you now, and everyone knows it."
+	},
+	"theft": {
+		"_note": "What people say to the player when they remember a theft. {victim} is the name of whoever was robbed. victim = the person robbed; saw / heard / told = how they know of it.",
+		"confront": "\"Thief! I saw that! That loaf is {price}, and you'll pay for it, or the whole street will hear of it!\"",
+		"confront_pay": "Pay for the loaf ({price})",
+		"confront_refuse": "Walk away",
+		"paid": "\"Hmph. Don't think I'll forget it.\"",
+		"refused": "\"Go on, then! Everyone will know what you are!\"",
+		"refuse_trade_master": "\"My master says I'm not to sell to you. Move along.\"",
+		"refuse_trade": "\"I don't sell to thieves. Get away from my counter.\"",
+		"victim": "\"You. You've got some nerve, showing your face here after robbing me.\"",
+		"saw": "\"I saw what you did at the bakery. I'm keeping an eye on my purse.\"",
+		"heard": "\"Weren't you the one they were shouting about by the bakery?\"",
+		"told": "\"{teller} told me what you did to {victim}. Shameful.\"",
+		"told_unknown": "\"People say you're a thief. Is it true?\""
+	}
+}
