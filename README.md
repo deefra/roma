@@ -34,16 +34,6 @@ Art is placeholder shapes for now; visual style comes after the core mechanics w
    and open the project. The first import takes a few seconds.
 4. Press **F5** (or the play button at the top right) to play.
 
-To run the automated test, which plays through the game and reports problems, open `tests/smoke_test.tscn` in
-Godot and press **F6**, or run from a terminal in the project folder:
-
-```
-godot --headless --path . res://tests/smoke_test.tscn
-```
-
-(`godot` being your Godot executable, such as `Godot_v4.7.2-stable_win64_console.exe` on Windows.) It takes a few
-minutes and overwrites the save slot.
-
 ## Controls
 - WASD / arrow keys: move (Shift to run)
 - E: talk to the person nearest you (also closes a conversation)
@@ -116,7 +106,6 @@ To hide it from real players, set `"dev_tools": false` in `data/settings.json`.
 - `scripts/ui/`: HUD, dialogue box, character creator
 - `scripts/game/main.gd`: connects everything
 - `main.tscn`: the game scene
-- `tests/smoke_test.tscn`: the automated test (see above)
 
 Saves are stored in Godot's user folder: `%APPDATA%\Godot\app_userdata\RomanGame\saves\` on Windows,
 `~/.local/share/godot/app_userdata/RomanGame/saves/` on Linux, and
@@ -124,8 +113,8 @@ Saves are stored in Godot's user folder: `%APPDATA%\Godot\app_userdata\RomanGame
 
 ## A note on the code
 
-Comments and data notes sometimes refer to sections of a design document (`GAME_DESIGN.md`). That document is kept
-private and is not part of this repository.
+Comments and data notes sometimes refer to sections of a design document (`GAME_DESIGN.md`), research notes and an
+automated test. These are kept private and are not part of this repository.
 
 ## License
 
