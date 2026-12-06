@@ -7,13 +7,13 @@
 		"hearing_range": 110
 	},
 	"opinion": {
-		"_note": "How much a memory of a theft by the player lowers someone's opinion of them (laws have their own numbers in laws.json, reputation) (opinion runs from -100 to 100). Several memories add up. paid_back is added if the player paid for what they took. client_protection multiplies the total for people of lower standing than the player's patron.",
-		"victim": -60,
-		"saw": -40,
-		"heard": -30,
-		"told": -20,
-		"paid_back": 30,
+		"_note": "Opinion of the player runs from -100 to 100 and is worked out from what each person remembers (see events). Several memories add up. client_protection multiplies the bad part of the total for people of lower standing than the player's patron.",
 		"client_protection": 0.5
+	},
+	"events": {
+		"_note": "Each kind of thing people can remember about someone, and how much one memory of it changes their opinion of the player. By how they know: to_me (it was done to them), saw, heard (heard the shouting), told (gossip). if_paid is added once the player has paid for it. never_above caps one memory's effect (0 = it can never make them like you). from_law_data: the weight comes from the law's reputation in laws.json instead. A kind missing here has no effect on opinion.",
+		"theft": { "to_me": -60, "saw": -40, "heard": -30, "told": -20, "if_paid": 30, "never_above": 0 },
+		"law": { "from_law_data": true }
 	},
 	"reactions": {
 		"_note": "At or below refuse_trade_at, sellers won't trade with the player. Opinion also lowers the usual standing-based greeting by one step at tier_down_one_at and two steps at tier_down_two_at, and raises it one step at tier_up_one_at (a law people liked).",
@@ -67,5 +67,22 @@
 		"gift_chance": 0.5,
 		"gift": [2, 4],
 		"break_standing_loss": 10
+	},
+	"morning_calls": {
+		"_note": "Townspeople calling on great men at their morning reception (GAME_DESIGN.md 8.2, research/patronage.md). Great men are those whose routine includes 'receive'. When a new game starts, clients are drawn at random from the possible callers: about client_share of them, every great man getting at least one, and only where the great man's standing is at least patronage.min_standing_gap higher. On any morning a client calls on his patron with client_call_chance; anyone else who could call does so with other_call_chance, at a great man picked at random. A caller sets out at call_hour, plus set_out_minutes (a random number in that range), and waits in a crowd in front of the shut door. The great man stays inside until his doors open (a random time within doors_open, in hours); he then receives for reception_minutes (a random number in that range) and goes back in. The crowd leaves together when the reception ends, each man within disperse_minutes; the steps of his routine before delay_until_hour move later to make room. People waiting at the same door pass on news with door_chance, and with the great man when the doors open.",
+		"_verify": "Callers are men only (caller_sex): no evidence was found of women among a man's morning callers in the Republic (research/patronage.md section 6). How working men fitted calling around their work is not known.",
+		"_simplified": "Callers were let into the house and received in the atrium (research/patronage.md section 1). There are no interiors yet, so the great man steps into his doorway instead. The hours and lengths are game numbers, not sourced.",
+		"caller_schedules": ["worker"],
+		"caller_sex": "male",
+		"client_share": 0.5,
+		"client_call_chance": 0.5,
+		"other_call_chance": 0.15,
+		"call_hour": 6,
+		"set_out_minutes": [-25, -5],
+		"doors_open": [6.5, 6.75],
+		"reception_minutes": [40, 60],
+		"disperse_minutes": [0, 6],
+		"delay_until_hour": 8,
+		"door_chance": 0.4
 	}
 }

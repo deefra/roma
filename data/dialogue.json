@@ -65,6 +65,9 @@
 			"knows": "\"You're the one who got us cheap grain. The gods keep you.\""
 		}
 	},
+	"work": {
+		"stand_in": "\"{master} is out on business. I can take you on in his name, if you want a shift unloading crates.\""
+	},
 	"rumors": {
 		"quiet": "\"All is quiet, thank the gods.\"",
 		"unrest": "\"They say the Senate passed a law that enriches a few while the rest of us pay for it.\"",

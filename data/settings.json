@@ -1,7 +1,7 @@
 {
 	"_note": "General game settings. Safe to change while playtesting.",
-	"day_length_seconds": 600,
-	"_day_length_note": "Real seconds per in-game day. 600 = 10 minutes (owner decision, 2026-12-05). All time-based rules use game time, so this is the only number to change.",
+	"day_length_seconds": 1200,
+	"_day_length_note": "Real seconds per in-game day. 1200 = 20 minutes (owner decision, 2026-12-06; was 10 minutes, which left people too little game time to walk between places). All time-based rules use game time, so this is the only number to change.",
 	"start_month": "ianuarius",
 	"start_day": 1,
 	"start_hour": 7,

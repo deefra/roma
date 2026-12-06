@@ -83,11 +83,11 @@ func _ready() -> void:
 
 	_section(box, "Everyone (overrides routines)")
 	_buttons(box, 2, [
-		["Buy bread", func() -> void: _main.town.force_everyone("buy_bread")],
-		["Work", func() -> void: _main.town.force_everyone("work")],
-		["Downtime (Forum)", func() -> void: _main.town.force_everyone("downtime")],
-		["Go home", func() -> void: _main.town.force_everyone("home")],
-		["Normal routines", func() -> void: _main.town.force_everyone("")],
+		["Buy bread", func() -> void: _main.town.routines.force_everyone("buy_bread")],
+		["Work", func() -> void: _main.town.routines.force_everyone("work")],
+		["Downtime (Forum)", func() -> void: _main.town.routines.force_everyone("downtime")],
+		["Go home", func() -> void: _main.town.routines.force_everyone("home")],
+		["Normal routines", func() -> void: _main.town.routines.force_everyone("")],
 	])
 
 	_section(box, "Player")
@@ -112,7 +112,7 @@ func _ready() -> void:
 		["Unrest to 0", func() -> void:
 			_main.state.unrest = 0
 			_main.state.flags.erase("profiteer")
-			_main._refresh_crowds()],
+			_main.refresh_crowds()],
 		["Allow a new law now", func() -> void: _main.state.law_cooldown_days = 0],
 		["Feed everyone", func() -> void:
 			for c: Character in _main.state.npcs.values():
@@ -143,8 +143,8 @@ func _process(_delta: float) -> void:
 	_info.text = "%s, hour %d   speed x%d\nBread %s: %d on counter, %d in bakery   unrest %d" % [
 		s.clock.date_text(), s.clock.hour(), int(_main.time_speed),
 		Money.text(s.bread_price), s.bread_stock, s.bread_in_bakery, s.unrest]
-	if _main.town.forced != "":
-		_info.text += "\nEveryone forced: %s (press Normal routines to undo)" % _main.town.forced
+	if _main.town.routines.forced != "":
+		_info.text += "\nEveryone forced: %s (press Normal routines to undo)" % _main.town.routines.forced
 
 ## Puts an extra day's worth of fresh bread on the counter, on top of what is
 ## there. The bread in the bakery, today's deliveries, the price and the

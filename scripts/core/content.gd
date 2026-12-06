@@ -104,6 +104,31 @@ func find_station(id: String) -> Dictionary:
 	return {}
 
 
+## A person's entry in people.json, or {} if there is none.
+func find_person(id: String) -> Dictionary:
+	for p: Variant in people:
+		if typeof(p) == TYPE_DICTIONARY and p.get("id") == id:
+			return p
+	return {}
+
+
+## True if this routine (schedules.json) includes a morning reception.
+## The person whose business this person minds while they are away (the one
+## whose "stand_in" names them), or "" if none.
+func stands_in_for(id: String) -> String:
+	for p: Variant in people:
+		if typeof(p) == TYPE_DICTIONARY and p.get("stand_in", "") == id:
+			return p.get("id", "")
+	return ""
+
+
+func _schedule_receives(schedule_id: String) -> bool:
+	for s: Variant in schedules.get(schedule_id, []):
+		if typeof(s) == TYPE_DICTIONARY and s.get("do") == "receive":
+			return true
+	return false
+
+
 ## Display name of an order or census class, e.g. social_name("orders", "patrician").
 func social_name(list_key: String, id: String) -> String:
 	for entry: Dictionary in social.get(list_key, []):
@@ -257,7 +282,8 @@ func _validate_all() -> void:
 		"position?": "pair", "tunic": "color", "stripe?": "color_or_empty",
 		"attendants?": "bool", "order?": "string", "census_class?": "string", "money?": "int",
 		"status?": "string", "owner?": "string", "home": "string", "job?": "string",
-		"workplace?": "string", "schedule": "string", "shops?": "string", "habit?": "string"})
+		"workplace?": "string", "schedule": "string", "shops?": "string", "habit?": "string",
+		"sex": "string", "patron?": "string", "stand_in?": "string"})
 	for i in people.size():
 		var p: Dictionary = people[i]
 		var where := "people.json, entry %d (%s)" % [i + 1, p.get("id", "?")]
@@ -287,6 +313,15 @@ func _validate_all() -> void:
 			_fail(where, "habit \"%s\" is not listed in society.json, routine, habits" % p["habit"])
 		if not ["self", "household", "none"].has(p.get("shops", "self")):
 			_fail(where, "shops should be \"self\", \"household\" or \"none\"")
+		if not ["male", "female"].has(p.get("sex")):
+			_fail(where, "sex should be \"male\" or \"female\"")
+		if p.get("patron", "") != "":
+			var great: Dictionary = find_person(p["patron"])
+			if great.is_empty() or not _schedule_receives(great.get("schedule", "")):
+				_fail(where, "patron \"%s\" should be someone in people.json whose routine includes \"receive\"" % p["patron"])
+		if p.get("stand_in", "") != "":
+			if find_person(p["stand_in"]).is_empty() or p["stand_in"] == p.get("id"):
+				_fail(where, "stand_in \"%s\" should be someone else in people.json" % p["stand_in"])
 
 	# crowds.json
 	if _check_file("crowds.json", crowds, {"attendant": "dict", "beggar": "dict"}):
@@ -350,9 +385,19 @@ func _validate_all() -> void:
 					"job_while_in_force?": "dict", "indifferent_roles?": "array"})
 
 	# society.json
-	if _check_file("society.json", society, {"witness": "dict", "opinion": "dict", "reactions": "dict", "gossip": "dict", "routine": "dict", "protest": "dict", "memory_days": "int", "patronage": "dict"}):
+	if _check_file("society.json", society, {"witness": "dict", "opinion": "dict", "events": "dict", "reactions": "dict", "gossip": "dict", "routine": "dict", "protest": "dict", "memory_days": "int", "patronage": "dict", "morning_calls": "dict"}):
 		_check("society.json, witness", society["witness"], {"steal_distance": "number", "sight_range": "number", "hearing_range": "number"})
-		_check("society.json, opinion", society["opinion"], {"victim": "number", "saw": "number", "heard": "number", "told": "number", "paid_back": "number", "client_protection": "number"})
+		_check("society.json, opinion", society["opinion"], {"client_protection": "number"})
+		for kind: String in society["events"]:
+			if kind.begins_with("_"):
+				continue
+			_check("society.json, events, \"%s\"" % kind, society["events"][kind], {
+				"to_me?": "number", "saw?": "number", "heard?": "number", "told?": "number",
+				"if_paid?": "number", "never_above?": "number", "from_law_data?": "bool"})
+		# The kinds of memory the game itself creates must be described.
+		for kind: String in Memory.EVENT_KINDS:
+			if not society["events"].has(kind):
+				_fail("society.json, events", "missing \"%s\" (the game remembers this kind of event)" % kind)
 		_check("society.json, reactions", society["reactions"], {"refuse_trade_at": "int", "tier_down_one_at": "int", "tier_down_two_at": "int", "tier_up_one_at": "int"})
 		_check("society.json, gossip", society["gossip"], {"home_chance": "number", "delivery_chance": "number", "shop_chance": "number", "street_range": "number", "street_cooldown_minutes": "number", "chat_chance": "number", "chat_minutes": "pair", "chat_share_chance": "number"})
 		if _check("society.json, routine", society.get("routine", {}), {"daily_variation_minutes": "number", "habits": "dict"}):
@@ -363,12 +408,21 @@ func _validate_all() -> void:
 			_check("society.json, protest follow", society["protest"]["follow"], {
 				"max_followers": "int", "notice_range": "number", "speed": "number", "lose_distance": "number",
 				"follow_minutes": "number", "rest_minutes": "number", "shout_every_minutes": "pair"})
+		if _check("society.json, morning_calls", society.get("morning_calls", {}), {
+				"caller_schedules": "array", "caller_sex": "string", "client_share": "number",
+				"client_call_chance": "number", "other_call_chance": "number", "call_hour": "int",
+				"set_out_minutes": "pair", "doors_open": "pair", "reception_minutes": "pair", "disperse_minutes": "pair",
+				"delay_until_hour": "int", "door_chance": "number"}):
+			for s: Variant in society["morning_calls"]["caller_schedules"]:
+				if not schedules.has(s):
+					_fail("society.json, morning_calls", "caller_schedules: \"%s\" is not in schedules.json" % s)
 		_check("society.json, patronage", society["patronage"], {"min_standing_gap": "int", "client_standing_bonus": "int", "salutatio_hours": "pair", "gift_chance": "number", "gift": "pair", "break_standing_loss": "int"})
 
 	# dialogue.json
 	if _check_file("dialogue.json", dialogue, {
 			"role_groups": "dict", "default_group": "string", "greetings": "dict",
-			"attendant_turns_away": "string", "beggar": "dict", "protest": "dict", "law_talk": "dict", "rumors": "dict", "bread_line": "dict", "patronage": "dict", "theft": "dict"}):
+			"attendant_turns_away": "string", "beggar": "dict", "protest": "dict", "law_talk": "dict", "rumors": "dict", "bread_line": "dict", "patronage": "dict", "theft": "dict", "work": "dict"}):
+		_check("dialogue.json, work", dialogue["work"], {"stand_in": "string"})
 		var tiers := {"2": "string", "1": "string", "0": "string", "-1": "string", "-2": "string"}
 		for group: String in dialogue["greetings"]:
 			if not group.begins_with("_"):

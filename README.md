@@ -52,7 +52,7 @@ Art is placeholder shapes for now; visual style comes after the core mechanics w
 - A small Rome: Forum, Senate House, noble houses, tenements, bakery and market.
 - NPCs react differently depending on your standing compared to theirs:
   awe, respect, equals, dismissive, or ignored. Nobles' attendants (their retinue) push away people of low standing.
-- A Roman calendar (pre-Julian months). One game day lasts 10 real minutes.
+- A Roman calendar (pre-Julian months). One game day lasts 20 real minutes.
 - Money in asses, the everyday Roman coin (large sums also shown in sesterces, HS).
 - 17 named people (four of them enslaved) who live by a daily routine: home, work, buying bread, the Forum.
   They earn, spend, get hungry and eat. Enslaved people are fed by their household.
@@ -61,7 +61,7 @@ Art is placeholder shapes for now; visual style comes after the core mechanics w
 - A real bread market: in the small hours the baker bakes for the expected demand, then carries it out to the
   counter in front of the bakery in three batches (about hours 5, 9 and 13). Syrus sells there all day; the price follows scarcity;
   when it sells out, people go hungry, and hungry people raise unrest.
-- Work looks like work: Quintus the Merchant stands outside the market (ask him for work); sellers stand behind market stalls and fetch goods from the market; porters and
+- Work looks like work: Quintus the Merchant stands outside the market (ask him for work; while he is away, Tertius at the stall of wares hires in his name); sellers stand behind market stalls and fetch goods from the market; porters and
   labourers carry crates to houses, the bakery and the workshop; the cobbler and the bakers work mostly indoors.
 - People who run out of bread fetch more in their free time, not only at their usual shopping hours.
 - A bread line at the counter: customers queue and are served one at a time, then carry their bread home.
@@ -71,7 +71,10 @@ Art is placeholder shapes for now; visual style comes after the core mechanics w
 - Stealing: grab a loaf at the bakery. Anyone with a clear view sees it, and the shouting is heard nearby.
   Whoever catches you (Syrus or the baker) demands payment. Syrus tells the baker when he brings more bread. People remember, tell each other (at home, at the bakery counter,
   in the street), and treat you worse; sellers refuse to trade with known thieves. Memories fade after 30 days.
-- Patron and client: in the morning (hours 6-10) great men receive callers at their door. Offer yourself as
+- Morning crowds: some townspeople are clients of a great man (drawn at random for each new game), and others
+  call now and then. They gather at his shut door around dawn; at about 6:30 he opens and receives them in his
+  doorway; after the reception the crowd breaks up and goes to buy bread and work.
+- Patron and client: join a great man's morning reception. Offer yourself as
   a client, greet your patron each morning (sometimes he gives a small gift). Being his client raises your
   standing and softens how lesser people judge you, until he hears you are a thief.
 - Work shifts for coin; beggars increase as bread gets expensive.
@@ -102,9 +105,11 @@ To hide it from real players, set `"dev_tools": false` in `data/settings.json`.
   If you make a mistake in a data file, the opening screen lists the problem.
 - `scripts/core/`: loading and checking content, character records, game state, clock, saving
 - `scripts/systems/`: game rules (standing, bread market, survival, laws, memory and opinion)
-- `scripts/world/`: the map, the people on it, and `town_life.gd` (routines, witnesses, gossip)
+- `scripts/world/`: the map, the people on it, and `town_life.gd`, the district's daily life, with its parts:
+  routines, the bread counter, protests, witnesses and gossip
 - `scripts/ui/`: HUD, dialogue box, character creator
-- `scripts/game/main.gd`: connects everything
+- `scripts/game/main.gd`: connects everything; with its parts for conversations, the player at the bakery,
+  protesters following the player, the Senate menu, and the dev tools
 - `main.tscn`: the game scene
 
 Saves are stored in Godot's user folder: `%APPDATA%\Godot\app_userdata\RomanGame\saves\` on Windows,

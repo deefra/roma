@@ -11,7 +11,12 @@ extends RefCounted
 ## "law": its id; its weight depends on the law and how it hits the person.
 ##
 ## Opinions are not stored: they are worked out from memories each time, so
-## they change as memories spread and fade. Weights come from data/society.json.
+## they change as memories spread and fade. How much each kind of memory
+## counts is set in data/society.json, events.
+
+## The kinds of event the game creates memories of. Each must be described
+## in society.json, events (checked when the game starts).
+const EVENT_KINDS: Array[String] = ["theft", "law"]
 
 
 ## Adds a memory unless this person already knows about that incident.
@@ -75,23 +80,12 @@ static func forget_old(c: Character, today: int, days: int) -> void:
 ## they remember. Being the client of a great man softens the judgement of
 ## people of lower standing than the patron.
 static func opinion_of_player(state: GameState, c: Character) -> int:
-	var weights: Dictionary = Content.society["opinion"]
 	var bad := 0.0
 	var good := 0.0
 	for m in c.memories:
 		if m["by"] != "player":
 			continue
-		var w := 0.0
-		if m["event"] == "theft":
-			if m["victim"] == c.id:
-				w = float(weights["victim"])
-			else:
-				w = float(weights[m["how"]])
-			if m.get("paid", false):
-				w += float(weights["paid_back"])
-			w = minf(w, 0.0)
-		elif m["event"] == "law":
-			w = law_weight(state, c, String(m.get("law", "")))
+		var w := memory_weight(state, c, m)
 		if w < 0.0:
 			bad += w
 		else:
@@ -99,8 +93,25 @@ static func opinion_of_player(state: GameState, c: Character) -> int:
 	# A patron's protection softens bad opinions only.
 	var patron: Character = state.npcs.get(state.player.patron)
 	if patron != null and patron.standing > c.standing and c != patron:
-		bad *= float(weights["client_protection"])
+		bad *= float(Content.society["opinion"]["client_protection"])
 	return clampi(roundi(bad + good), -100, 100)
+
+
+## How much one memory changes this person's opinion of whoever did it
+## (society.json, events). Negative = they think worse of them.
+static func memory_weight(state: GameState, c: Character, m: Dictionary) -> float:
+	var kind: Dictionary = Content.society["events"].get(m["event"], {})
+	if kind.is_empty():
+		return 0.0
+	if kind.get("from_law_data", false):
+		return law_weight(state, c, String(m.get("law", "")))
+	var how: String = "to_me" if m["victim"] == c.id else m["how"]
+	var w := float(kind.get(how, 0.0))
+	if m.get("paid", false):
+		w += float(kind.get("if_paid", 0.0))
+	if kind.has("never_above"):
+		w = minf(w, float(kind["never_above"]))
+	return w
 
 
 ## How a law the player pushed changes this person's opinion of them right

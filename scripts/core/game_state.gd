@@ -44,6 +44,7 @@ static func new_game(player_name: String, station_id: String) -> GameState:
 	s.player = Character.from_station(player_name, Content.find_station(station_id))
 	s.player.hunger = float(Content.economy["survival"]["start_hunger"])
 	s._add_missing_npcs()
+	Patronage.draw_clients(s)
 	Economy.bake(s)
 	return s
 
@@ -110,4 +111,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	for f: Variant in city.get("flags", []):
 		s.flags[str(f)] = true
 	s.incident_counter = int(city.get("incident_counter", 0))
+	# Saves from before clients were drawn get their draw now.
+	if not s.flags.has(Patronage.DRAWN_FLAG):
+		Patronage.draw_clients(s)
 	return s
