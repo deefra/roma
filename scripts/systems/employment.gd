@@ -36,9 +36,7 @@ static func willing(state: GameState, employer_id: String) -> bool:
 	if t < float(cfg["refuse_below"]):
 		return false
 	var chance := lerpf(float(cfg["min_chance"]), 1.0, (t - float(cfg["refuse_below"])) / (float(cfg["always_hire_at"]) - float(cfg["refuse_below"])))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash("%s:%d" % [employer_id, state.clock.day_index()])
-	return rng.randf() < chance
+	return DailyRng.make("", employer_id, state.clock.day_index()).randf() < chance
 
 
 ## An employer who has learned of a fraud on him (he saw it, or was told) loses

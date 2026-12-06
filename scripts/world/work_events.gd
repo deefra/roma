@@ -40,7 +40,7 @@ func roll(dest: String) -> Dictionary:
 		if pick <= 0.0:
 			chosen = id
 			break
-	return {"id": chosen, "when": cfg["events"][chosen]["when"], "at": randf_range(0.3, 0.7)}
+	return {"id": chosen, "when": cfg["events"][chosen]["when"], "at": randf_range(float(cfg["event_position"][0]), float(cfg["event_position"][1]))}
 
 
 func _possible(id: String, dest: String) -> bool:
@@ -90,7 +90,7 @@ func _choose(id: String, index: int) -> void:
 		var extra := ""
 		for effect: Dictionary in outcome["do"]:
 			extra += _apply(effect)
-		town.work_event.emit("", _fill(outcome["result"], extra), [], "Go on   [E]", Callable())
+		town.work_event.emit("", _fill(outcome["result"], extra), [], Content.say("game.go_on"), Callable())
 		return
 
 
@@ -129,10 +129,9 @@ func _staged(employer: Character) -> void:
 	record["staged"] = int(record["staged"]) + 1
 	state.player.work_record[employer.id] = record
 	state.incident_counter += 1
-	var memory := {"incident": "fraud_%d" % state.incident_counter, "event": "fraud", "by": "player", "victim": employer.id,
-		"day": state.clock.day_index(), "paid": false}
+	var memory := Memory.make("fraud_%d" % state.incident_counter, "fraud", "player", employer.id, state.clock.day_index(), "saw")
 	for w in town.witnesses.witnesses_of((_ctx["p"] as Person).position):
-		Memory.add(w.record, memory.merged({"how": "saw"}))
+		Memory.add(w.record, memory)
 
 
 ## Promises the master of the house to carry word to the target house.
@@ -169,7 +168,7 @@ func check_message(p: Person) -> void:
 		if p.position.distance_to(town.map.door_of(String(m["target"]))) <= reach:
 			Favours.keep_promise(g)
 			Patronage.add_acquaintance(state, g.id, float(Content.work_events["message"]["acquaintance_gain"]))
-			town.message.emit("You pass the message on. %s will hear it was done." % g.name)
+			town.message.emit(Content.say("talk.message_passed", {"patron": g.name}))
 
 
 func _fill(text: String, extra: String = "") -> String:

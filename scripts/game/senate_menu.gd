@@ -19,8 +19,8 @@ func open() -> void:
 		return
 	var options: Array = []
 	for law: Dictionary in Content.laws["laws"]:
-		options.append({"label": "Urge the %s: %s%s" % [law["name"], law["summary"], _money_note(law)], "call": enact.bind(law)})
-	main.dialogue.open("The Senate", "You rise to address the Senate. Which measure will you speak for?", options)
+		options.append({"label": Content.say("senate.urge", {"name": law["name"], "summary": law["summary"], "money": _money_note(law)}), "call": enact.bind(law)})
+	main.dialogue.open(Content.say("senate.title"), Content.say("senate.intro"), options)
 
 
 ## " (costs you 3,200 asses)" or " (you gain 4,800 asses)", from the law's data.
@@ -28,9 +28,9 @@ func _money_note(law: Dictionary) -> String:
 	var cost := int(law["cost"])
 	var gain := int(law["effects"].get("money", 0))
 	if cost > 0:
-		return " (costs you %s)" % Money.text(cost)
+		return Content.say("senate.costs", {"amount": Money.text(cost)})
 	if gain > 0:
-		return " (you gain %s)" % Money.text(gain)
+		return Content.say("senate.gain", {"amount": Money.text(gain)})
 	return ""
 
 

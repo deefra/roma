@@ -14,19 +14,19 @@ const DRAWN_FLAG := "clients_drawn"
 
 ## True if this person holds a morning reception (their routine includes "receive").
 static func receives_callers(c: Character) -> bool:
-	for s: Dictionary in Content.schedules.get(c.schedule, []):
-		if s["do"] == "receive":
-			return true
-	return false
+	return Content.schedule_receives(c.schedule)
 
 
-## Everyone who holds a morning reception, in a fixed order.
+## Everyone who holds a morning reception, in a fixed order. Worked out once
+## per game, since who holds receptions does not change while it is played.
 static func great_men(state: GameState) -> Array[Character]:
-	var list: Array[Character] = []
-	for id: String in _sorted_ids(state):
-		if receives_callers(state.npcs[id]):
-			list.append(state.npcs[id])
-	return list
+	if not state.great_men_known:
+		state.great_men_cache = []
+		for id: String in _sorted_ids(state):
+			if receives_callers(state.npcs[id]):
+				state.great_men_cache.append(state.npcs[id])
+		state.great_men_known = true
+	return state.great_men_cache
 
 
 ## True if this person could go calling in the morning: a free man whose
@@ -83,8 +83,7 @@ static func calls_on_today(state: GameState, c: Character) -> String:
 	if master != "" and state.npcs.has(master) and calls_on_today(state, state.npcs[master]) != "":
 		return ""
 	var cfg: Dictionary = Content.society["morning_calls"]
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash("call:%s:%d" % [c.id, state.clock.day_index()])
+	var rng := DailyRng.make("call", c.id, state.clock.day_index())
 	var roll := rng.randf()
 	if c.patron != "" and state.npcs.has(c.patron):
 		return c.patron if roll < float(cfg["client_call_chance"]) else ""
@@ -101,22 +100,46 @@ static func calls_on_today(state: GameState, c: Character) -> String:
 ## reception_minutes). Worked out from the man and the date, so it stays the
 ## same all day and after loading a save.
 static func reception_times(state: GameState, host_id: String, day: int = -1) -> Dictionary:
+	var which := state.clock.day_index() if day < 0 else day
+	var key := "%s:%d" % [host_id, which]
+	if state.reception_cache.has(key):
+		return state.reception_cache[key]
+	if state.reception_cache.size() > 40:
+		state.reception_cache.clear()  # old days are not needed again
 	var cfg: Dictionary = Content.society["morning_calls"]
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash("reception:%s:%d" % [host_id, state.clock.day_index() if day < 0 else day])
+	var rng := DailyRng.make("reception", host_id, which)
 	var hours: Array = cfg["doors_open"]
 	var length: Array = cfg["reception_minutes"]
 	var open := rng.randf_range(float(hours[0]), float(hours[1])) * 60.0
-	return {"open": open, "close": open + rng.randf_range(float(length[0]), float(length[1]))}
+	var times := {"open": open, "close": open + rng.randf_range(float(length[0]), float(length[1]))}
+	state.reception_cache[key] = times
+	return times
 
 
 ## "before" the doors open, "open" while he receives, "over" afterwards.
 static func reception_phase(state: GameState, host_id: String) -> String:
 	var t := reception_times(state, host_id)
-	var now := fmod(state.clock.minutes, GameClock.MINUTES_PER_DAY)
+	var now := state.clock.minute_of_day()
 	if now < float(t["open"]):
 		return "before"
 	return "open" if now < float(t["close"]) else "over"
+
+
+## If the player's patron has learned of a theft by the player, the link ends
+## and the player loses the standing it gave (society.json, patronage).
+## Returns the patron's name if the link just ended, else "". Cheap: it only
+## looks at one person, so it can be called every update.
+static func end_link_if_thief(state: GameState) -> String:
+	var p := state.player
+	if p.patron == "" or not state.npcs.has(p.patron):
+		return ""
+	var patron: Character = state.npcs[p.patron]
+	if not Memory.knows_theft_by(patron, "player"):
+		return ""
+	var cfg: Dictionary = Content.society["patronage"]
+	p.patron = ""
+	p.standing = maxi(0, p.standing - int(cfg["client_standing_bonus"]) - int(cfg["break_standing_loss"]))
+	return patron.name
 
 
 # ---------------------------------------------------------------------------
@@ -135,8 +158,7 @@ static func patron_ask_for_today(state: GameState, host_id: String) -> String:
 	if stage < Stage.KNOWN or host.standing - state.player.standing < int(Content.society["patronage"]["min_standing_gap"]):
 		return ""
 	var cfg: Dictionary = Content.society["patron_asks"]
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash("patron_ask:%s:%d" % [host_id, state.clock.day_index()])
+	var rng := DailyRng.make("patron_ask", host_id, state.clock.day_index())
 	var roll := rng.randf()
 	if roll < float(cfg["escort_chance"]):
 		return "escort"

@@ -33,6 +33,7 @@ static func promise(state: GameState, asker: Character, kind: String, due_minute
 	var memory := _memory(state, asker, "favour_%d" % state.incident_counter, "promise", kind)
 	var due_hour := float(Content.society["favours"]["promise_due_hour"])
 	memory["due"] = due_minute if due_minute >= 0.0 else float(state.clock.day_index()) * GameClock.MINUTES_PER_DAY + due_hour * 60.0
+	state.next_promise_due = minf(state.next_promise_due, float(memory["due"]))
 	Memory.add(asker, memory)
 	return true
 
@@ -74,13 +75,23 @@ static func break_promise(asker: Character) -> void:
 	m.erase("due")
 
 
-## Promises not kept by their time become broken promises. Runs often; cheap.
+## Promises not kept by their time become broken promises. Runs every frame, but
+## only looks at the memories when some promise may have come due.
 static func break_overdue(state: GameState) -> void:
+	if state.clock.minutes < state.next_promise_due:
+		return
+	var next := INF
 	for c: Character in state.npcs.values():
 		for m in c.memories:
-			if m["event"] == "promise" and state.clock.minutes >= float(m.get("due", INF)):
+			if m["event"] != "promise":
+				continue
+			var due := float(m.get("due", INF))
+			if state.clock.minutes >= due:
 				m["event"] = "broken_promise"
 				m.erase("due")
+			else:
+				next = minf(next, due)
+	state.next_promise_due = next
 
 
 ## Whether this person would do the player a favour now: "owes" (he owes the
@@ -162,5 +173,4 @@ static func latest_by_player(c: Character, kinds: Array) -> Dictionary:
 
 
 static func _memory(state: GameState, asker: Character, incident: String, event: String, kind: String) -> Dictionary:
-	return {"incident": incident, "event": event, "by": "player", "victim": asker.id, "day": state.clock.day_index(),
-		"how": "to_me", "paid": false, "kind": kind}
+	return Memory.make(incident, event, "player", asker.id, state.clock.day_index(), "to_me", {"kind": kind})

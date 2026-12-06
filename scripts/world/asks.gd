@@ -83,10 +83,7 @@ func start(p: Person, kind: String) -> void:
 func _approach(p: Person) -> bool:
 	if _player == null or not is_instance_valid(_player):
 		return false
-	p.follow = _player
-	p.follow_offset = Vector2(24, 4)
-	p.follow_speed = maxf(p.speed, 30.0) * 1.6
-	p.follow_lose_distance = float(Content.society["favours"]["notice_range"]) * 2.0
+	p.start_following(_player, Vector2(24, 4), maxf(p.speed, 30.0) * 1.6, float(Content.society["favours"]["notice_range"]) * 2.0)
 	return true
 
 
@@ -116,8 +113,7 @@ func _free_to_approach(p: Person, player_node: Person) -> bool:
 		return false
 	if p.position.distance_to(player_node.position) > float(Content.society["favours"]["notice_range"]):
 		return false
-	var act: Dictionary = town.doing.get(p.record.id, {})
-	return not (act.get("protest", false) or act.get("errand", false) or ["call", "receive"].has(act.get("do", "")))
+	return not town.activity(p.record.id).is_committed()
 
 
 ## Whoever has walked up to the player pays him back.
@@ -145,14 +141,12 @@ func close(id: String) -> void:
 	if p == null:
 		return
 	p.asking = false
-	if p.follow != null and p.follow == _player:
-		p.follow = null
-		p.follow_speed = 0.0
-		p.follow_lose_distance = 0.0
+	if p.following() != null and p.following() == _player:
+		p.stop_following()
 		p.anchor_here(0.0)
 	# Back to what they were doing.
-	var act: Dictionary = town.doing.get(id, {})
-	if not act.is_empty():
+	var act := town.activity(id)
+	if not act.is_none():
 		town.routines.start(p, act)
 	p.queue_redraw()
 
@@ -165,15 +159,15 @@ func need_of(c: Character) -> String:
 	var cfg: Dictionary = Content.society["favours"]
 	if c.status != "free" or cfg["never_roles"].has(c.role):
 		return ""
-	var act: Dictionary = town.doing.get(c.id, {})
-	if act.get("protest", false) or act.get("errand", false) or ["call", "receive"].has(act.get("do", "")):
+	var act := town.activity(c.id)
+	if act.is_committed():
 		return ""
 	var hungry := c.hunger >= float(Content.society["protest"]["hungry_at"])
 	if hungry and c.loaves == 0 and not town.bread.can_get_bread(c):
 		if state.bread_stock > 0 and town.bread.is_open() and c.money < state.bread_price:
 			return "coins"
 		return "loaf"
-	if not hungry and act.get("do", "") == "work" and act.get("hired", false) and cfg["hand_jobs"].has(c.job):
+	if not hungry and act.do == "work" and act.hired and cfg["hand_jobs"].has(c.job):
 		return "hand"
 	return ""
 
@@ -202,9 +196,9 @@ func _close_stale(player_node: Person, now: float) -> void:
 	for id: String in open.keys():
 		var p: Person = town.npcs.get(id)
 		if p == null or now >= float(open[id]["until"]) or p.position.distance_to(player_node.position) > range_ \
-				or (open[id]["follows"] and p.follow == null):
+				or (open[id]["follows"] and p.following() == null):
 			close(id)
 	for id: String in repaying.keys():
 		var p: Person = town.npcs.get(id)
-		if p == null or now >= float(repaying[id]["until"]) or p.position.distance_to(player_node.position) > range_ or p.follow == null:
+		if p == null or now >= float(repaying[id]["until"]) or p.position.distance_to(player_node.position) > range_ or p.following() == null:
 			close(id)

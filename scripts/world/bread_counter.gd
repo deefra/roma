@@ -17,6 +17,8 @@ var _front_since := 0.0
 var _front_ready := -1.0
 ## True while the baker is carrying a batch of bread to the counter.
 var _delivering := false
+## Who was selling at the counter last time server() looked.
+var _server_id := ""
 
 
 func _init(t: TownLife) -> void:
@@ -81,18 +83,17 @@ func can_get_bread(c: Character) -> bool:
 ## Between routine shopping times: someone with free time whose household
 ## has run out of bread goes to the counter, if there is bread on it, then
 ## goes back to what they were doing. Checked every 10 game minutes.
-func maybe_fetch(p: Person, act: Dictionary) -> void:
+func maybe_fetch(p: Person, act: Activity) -> void:
 	var state := town.state
-	if act.get("protest", false) or act.get("errand", false) or state.clock.minutes < float(act.get("errand_next", 0.0)):
+	if act.protest or act.errand or state.clock.minutes < act.errand_next:
 		return
-	var free: bool = act["do"] == "wander" or act["do"] == "home" or (act["do"] == "work" and not act["hired"])
-	if not free:
+	if not act.is_idle():
 		return
-	act["errand_next"] = state.clock.minutes + 10.0
+	act.errand_next = state.clock.minutes + 10.0
 	var c := p.record
 	if c.shops == "none" or state.bread_stock <= 0 or not is_open() or not out_of_bread(c):
 		return
-	act["errand"] = true
+	act.errand = true
 	p.travel_to(queue_slot(queue.size()), func() -> void: join_queue(p))
 
 
@@ -116,13 +117,23 @@ func counter_spot() -> Vector2:
 
 
 ## The person selling at the counter now (on shift and outside), or null.
+## Asked many times a frame, so the last seller is tried first.
 func server() -> Person:
+	var last: Person = town.npcs.get(_server_id)
+	if last != null and _is_selling(last):
+		return last
 	for id: String in town.npcs:
 		var p: Person = town.npcs[id]
-		var act: Dictionary = town.doing.get(id, {})
-		if p.record.workplace == counter_id() and act.get("do", "") == "work" and act.get("hired", false) and p.inside == "":
+		if _is_selling(p):
+			_server_id = id
 			return p
+	_server_id = ""
 	return null
+
+
+func _is_selling(p: Person) -> bool:
+	var act := town.activity(p.record.id)
+	return p.record.workplace == counter_id() and act.do == "work" and act.hired and p.inside == ""
 
 
 ## The counter is open while someone is selling there.
@@ -181,7 +192,7 @@ func serve() -> void:
 		# next customer is called.
 		if now - _front_since > float(bread["front_wait_minutes"]):
 			leave_queue(front)
-			town.message.emit("\"Next!\" You took too long, and the next customer is served.")
+			town.message.emit(Content.say("bread.next_called"))
 		return
 	if front.is_travelling() or front.position.distance_to(queue_slot(0)) > 4.0:
 		# Waiting for them to step up. Someone who never arrives loses their place,
@@ -196,7 +207,7 @@ func serve() -> void:
 	if now - _front_ready < float(bread["serve_minutes"]):
 		return
 	leave_queue(front)
-	_buy_bread(front, town.doing.get(front.record.id, {}).get("forced", false))
+	_buy_bread(front, town.activity(front.record.id).forced)
 	_after_shopping(front, true)
 
 
@@ -219,15 +230,15 @@ func _send_line_home() -> void:
 ## what they were doing (trying again later if they got nothing); anyone
 ## else carries their bread home.
 func _after_shopping(p: Person, served: bool) -> void:
-	var act: Dictionary = town.doing.get(p.record.id, {})
-	if not act.get("errand", false):
+	var act := town.activity(p.record.id)
+	if not act.errand:
 		_take_bread_home(p)
 		return
-	act["errand"] = false
+	act.errand = false
 	if not served:
-		act["errand_next"] = town.state.clock.minutes + float(Content.economy["bread"]["errand_retry_minutes"])
-	if act["do"] == "work":
-		p.travel_to(town.map.spot_at("forum"), func() -> void: p.anchor_here(50.0))
+		act.errand_next = town.state.clock.minutes + float(Content.economy["bread"]["errand_retry_minutes"])
+	if act.do == "work":
+		p.travel_to(town.map.spot_at(Content.place_for("public_square")), func() -> void: p.anchor_here(50.0))
 	else:
 		town.routines.start(p, act)
 
@@ -276,7 +287,7 @@ func check_deliveries() -> void:
 	var hour := Economy.next_delivery_hour(state)
 	if hour < 0 or _delivering:
 		return
-	var now := fmod(state.clock.minutes, GameClock.MINUTES_PER_DAY)
+	var now := state.clock.minute_of_day()
 	if now < hour * 60.0:
 		return
 	var baker_c := Economy.baker_record(state)
@@ -292,7 +303,7 @@ func check_deliveries() -> void:
 	if state.bread_deliveries_made == 0:
 		_keep_household_bread(baker_c)
 	_delivering = true
-	var act: Dictionary = town.doing[baker.record.id]
+	var act := town.activity(baker.record.id)
 	if baker.inside != "":
 		baker.come_out()
 		baker.position = town.map.door_of(baker.record.workplace)
@@ -306,22 +317,22 @@ func check_deliveries() -> void:
 			Memory.share(seller.record, baker.record, float(Content.society["gossip"]["delivery_chance"]))
 		baker.anchor_here(0.0)
 		# A few minutes at the counter, then back to the oven.
-		act["toggle_at"] = state.clock.minutes + randf_range(4.0, 8.0)
-		act["returning"] = true
+		act.toggle_at = state.clock.minutes + randf_range(4.0, 8.0)
+		act.returning = true
 		_delivering = false)
 
 
 ## After a delivery the baker lingers at the counter for a few minutes, then
 ## goes back in to the oven. Returns true while this is going on, so his
 ## usual work routine waits.
-func return_to_oven(p: Person, act: Dictionary) -> bool:
+func return_to_oven(p: Person, act: Activity) -> bool:
 	var clock := town.state.clock
-	if clock.minutes < float(act["toggle_at"]):
+	if clock.minutes < act.toggle_at:
 		return true
-	act["returning"] = false
+	act.returning = false
 	var bakery := p.record.workplace
 	p.travel_to(town.map.door_of(bakery), func() -> void: p.go_inside(bakery))
-	act["toggle_at"] = clock.minutes + randf_range(40.0, 90.0)
+	act.toggle_at = clock.minutes + randf_range(40.0, 90.0)
 	return true
 
 

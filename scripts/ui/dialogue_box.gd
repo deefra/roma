@@ -67,6 +67,39 @@ func open(speaker: String, text: String, options: Array, leave_label: String = "
 	visible = true
 
 
+## Who is speaking (the title of the box).
+func title_text() -> String:
+	return _name_label.text
+
+
+## What the box says.
+func body_text() -> String:
+	return _text_label.text
+
+
+## The text of every button, in order (the leave button is last).
+func option_labels() -> Array[String]:
+	var labels: Array[String] = []
+	for b: Button in _options.get_children():
+		labels.append(b.text)
+	return labels
+
+
+## The buttons themselves, in order (for pressing one by label).
+func buttons() -> Array:
+	return _options.get_children()
+
+
+## How many buttons the box has, the leave button included.
+func option_count() -> int:
+	return _options.get_child_count()
+
+
+## Presses the n-th button (0 = the first), as a click would.
+func press(n: int) -> void:
+	(_options.get_child(n) as Button).pressed.emit()
+
+
 func close() -> void:
 	is_open = false
 	visible = false

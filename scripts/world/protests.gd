@@ -15,36 +15,35 @@ func _init(t: TownLife) -> void:
 
 ## Starts or ends this person's protest. Runs while their current routine
 ## step goes on.
-func check(p: Person, act: Dictionary) -> void:
+func check(p: Person, act: Activity) -> void:
 	var cfg: Dictionary = Content.society["protest"]
 	var c := p.record
 	var now := town.state.clock.minutes
-	if act.get("protest", false):
-		if p.follow != null:
+	if act.protest:
+		if p.following() != null:
 			return  # following the player (followers.gd decides when to stop)
-		if now >= float(act["protest_until"]) or c.hunger < float(cfg["calm_at"]) or c.loaves > 0 or town.bread.can_get_bread(c) or not _protest_hours():
+		if now >= act.protest_until or c.hunger < float(cfg["calm_at"]) or c.loaves > 0 or town.bread.can_get_bread(c) or not _protest_hours():
 			end(p, act)
-			act["protest_next"] = now + float(cfg["again_after_minutes"])
+			act.protest_next = now + float(cfg["again_after_minutes"])
 			town.routines.start(p, act)  # back to what they would be doing
 		return
-	if act.get("errand", false) or now < float(act.get("protest_next", 0.0)):
+	if act.errand or now < act.protest_next:
 		return
-	act["protest_next"] = now + 10.0
-	var free: bool = act["do"] == "wander" or act["do"] == "home" or (act["do"] == "work" and not act["hired"])
-	if not free or not _protest_hours() or cfg["never_roles"].has(c.role) or cfg["never_status"].has(c.status):
+	act.protest_next = now + 10.0
+	if not act.is_idle() or not _protest_hours() or cfg["never_roles"].has(c.role) or cfg["never_status"].has(c.status):
 		return
 	if c.hunger < float(cfg["hungry_at"]) or c.loaves > 0 or town.bread.can_get_bread(c):
 		return
-	act["protest"] = true
-	act["protest_until"] = now + float(cfg["protest_minutes"])
+	act.protest = true
+	act.protest_until = now + float(cfg["protest_minutes"])
 	p.angry = true
 	return_to_forum(p)
 
 
-func end(p: Person, act: Dictionary) -> void:
-	act["protest"] = false
+func end(p: Person, act: Activity) -> void:
+	act.protest = false
 	p.angry = false
-	p.follow = null
+	p.stop_following()
 	p.queue_redraw()
 
 
@@ -55,7 +54,7 @@ func _protest_hours() -> bool:
 
 
 func is_protesting(id: String) -> bool:
-	return town.doing.get(id, {}).get("protest", false)
+	return town.activity(id).protest
 
 
 ## Everyone protesting at the Forum right now (some may be following the player).
@@ -70,4 +69,4 @@ func protesters() -> Array[Person]:
 ## Sends a protester (back) to the Forum.
 func return_to_forum(p: Person) -> void:
 	if is_protesting(p.record.id):
-		p.travel_to(town.map.spot_at("forum"), func() -> void: p.anchor_here(40.0))
+		p.travel_to(town.map.spot_at(Content.place_for("public_square")), func() -> void: p.anchor_here(40.0))

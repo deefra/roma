@@ -145,8 +145,10 @@ To hide it from real players, set `"dev_tools": false` in `data/settings.json`.
   routines, the bread counter, protests, witnesses and gossip, favours asked of you, the patron's asks, and the
   player's work shifts and road events
 - `scripts/ui/`: HUD, dialogue box, character creator
-- `scripts/game/main.gd`: connects everything; with its parts for conversations, the player at the bakery,
-  protesters following the player, the Senate menu, and the dev tools
+- `scripts/game/main.gd`: connects everything; with its parts for time, people on the map, keys, menus, the text
+  on screen, the camera, conversations (`talk/`), the player at the bakery, protesters following the player,
+  the Senate menu, and the dev tools
+- `data/text.json`: what the game says outside conversations (menus, messages, the status block)
 - `main.tscn`: the game scene
 
 Saves are stored in Godot's user folder: `%APPDATA%\Godot\app_userdata\RomanGame\saves\` on Windows,

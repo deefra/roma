@@ -43,13 +43,13 @@ func within_hearing(pos: Vector2) -> Array[Person]:
 func announce_law(law_id: String) -> int:
 	var state := town.state
 	state.incident_counter += 1
-	var memory := {"incident": "law_%d" % state.incident_counter, "event": "law", "law": law_id, "by": "player",
-		"victim": "", "day": state.clock.day_index(), "how": "saw", "paid": false}
-	var forum := town.map.spot_at("forum", 0.0)
+	var memory := Memory.make("law_%d" % state.incident_counter, "law", "player", "", state.clock.day_index(), "saw", {"law": law_id})
+	var forum := town.map.spot_at(Content.place_for("public_square"), 0.0)
+	var radius := float(Content.society["witness"]["law_news_radius"])
 	var heard := 0
 	for id: String in town.npcs:
 		var p: Person = town.npcs[id]
-		var there := p.inside == "curia" or (p.inside == "" and p.position.distance_to(forum) <= 170.0)
+		var there := p.inside == Content.place_for("senate_house") or (p.inside == "" and p.position.distance_to(forum) <= radius)
 		if p.record.role == "noble" or there:
 			if Memory.add(p.record, memory):
 				heard += 1
@@ -66,26 +66,19 @@ func steal_bread(pos: Vector2) -> Dictionary:
 	Economy.eat_loaf(state.player)
 	state.incident_counter += 1
 	var baker := Economy.baker_record(state)
-	var memory := {
-		"incident": "theft_%d" % state.incident_counter,
-		"event": "theft",
-		"by": "player",
-		"victim": baker.id if baker != null else "",
-		"day": state.clock.day_index(),
-		"paid": false,
-	}
+	var memory := Memory.make("theft_%d" % state.incident_counter, "theft", "player", baker.id if baker != null else "", state.clock.day_index(), "saw")
 	var seen := witnesses_of(pos)
 	var confronter: Person = null
 	var seller := town.bread.server()
 	for p in seen:
-		Memory.add(p.record, memory.merged({"how": "saw"}))
+		Memory.add(p.record, memory)
 		if p.record == baker:
 			confronter = p
 		elif p == seller and confronter == null:
 			confronter = p
 	if not seen.is_empty():
 		for p in within_hearing(pos):
-			Memory.add(p.record, memory.merged({"how": "heard"}))
+			Memory.add(p.record, memory.merged({"how": "heard"}, true))
 	return {"incident": memory["incident"], "witnesses": seen, "confronter": confronter}
 
 

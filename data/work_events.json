@@ -3,6 +3,7 @@
 	"_simplified": "The whole table is a game invention to give work something to meet on the way (GAME_DESIGN.md 8.3, VERIFY: whether beggars and thieves worked this way, and whether hired carriers were trusted with errands).",
 	"chance_per_crate": 0.3,
 	"max_per_shift": 2,
+	"event_position": [0.3, 0.7],
 	"staged": {
 		"_note": "The staged robbery: the employer loses trust_loss, plus repeat_extra for each time before. Anyone who sees the handover remembers it as a fraud on the employer; if he learns of it (by seeing it, or by gossip) he loses found_out_loss more.",
 		"trust_loss": 8,

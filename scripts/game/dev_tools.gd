@@ -9,12 +9,15 @@ extends PanelContainer
 ## Unlike the conversation box, this panel does not stop time, so you can
 ## watch the town while you use it.
 
-var _main: Node
+var _main: Main
 var _info: Label
 var _report: Label
+## What data/work_events.json says the road-event chance is, kept so the dev
+## tools can put it back after forcing events.
+var _normal_event_chance := float(Content.work_events["chance_per_crate"])
 
 
-func _init(main: Node) -> void:
+func _init(main: Main) -> void:
 	_main = main
 
 
@@ -117,7 +120,7 @@ func _ready() -> void:
 		["Employers' trust -20", _change_trust.bind(-20.0)],
 		["Employers' trust to the start", func() -> void: _main.state.player.trust.clear()],
 		["Road events always (100%)", func() -> void: Content.work_events["chance_per_crate"] = 1.0],
-		["Road events normal", func() -> void: Content.work_events["chance_per_crate"] = 0.3],
+		["Road events normal", func() -> void: Content.work_events["chance_per_crate"] = _normal_event_chance],
 	]
 	for id: String in Content.work_events["events"]:
 		work_buttons.append(["Event now: " + String(id).replace("_", " "), _force_event.bind(id)])
@@ -227,8 +230,6 @@ func _go_to_person(id: String) -> void:
 		_go_to_point(p.position + Vector2(0, 24))
 
 
-## Makes the nearest free named person call out for this kind of favour
-## ("loaf", "coins" or "hand"), whatever they actually need.
 ## Starts a shift by hand with the first merchant and puts the player at his post.
 func _start_shift_by_hand() -> void:
 	var town: TownLife = _main.town
@@ -238,8 +239,8 @@ func _start_shift_by_hand() -> void:
 	for id: String in _main.npc_nodes:
 		var p: Person = _main.npc_nodes[id]
 		if p.record.role == "merchant":
-			_main.player.position = town.routines.work_spot(p.record)
-			_main.conversations.work_by_hand(p)
+			_main.player.position = town.work.work_spot(p.record)
+			_main.conversations.work.work_by_hand(p)
 			return
 
 
@@ -261,6 +262,8 @@ func _force_event(id: String) -> void:
 	_main.town.work_events.fire(id, _main.player, dest, work.employer())
 
 
+## Makes the nearest free named person call out for this kind of favour
+## ("loaf", "coins" or "hand"), whatever they actually need.
 func _nearest_asks(kind: String) -> void:
 	var best: Person = null
 	var best_d := INF
@@ -284,8 +287,7 @@ func _everyone_hears() -> void:
 	s.incident_counter += 1
 	var baker := Economy.baker_record(s)
 	for c: Character in s.npcs.values():
-		Memory.add(c, {"incident": "theft_%d" % s.incident_counter, "event": "theft", "by": "player",
-			"victim": baker.id if baker != null else "", "day": s.clock.day_index(), "how": "told", "paid": false})
+		Memory.add(c, Memory.make("theft_%d" % s.incident_counter, "theft", "player", baker.id if baker != null else "", s.clock.day_index(), "told"))
 	_show_report()
 
 

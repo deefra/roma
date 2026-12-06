@@ -33,11 +33,11 @@ func update() -> void:
 	# Stop following: time is up, left behind, or no longer protesting (they
 	# ate, or their shift started).
 	for p: Person in following.keys():
-		if is_instance_valid(p) and p.follow != null and now < float(following[p]["until"]) and town.protests.is_protesting(p.record.id):
+		if is_instance_valid(p) and p.following() != null and now < float(following[p]["until"]) and town.protests.is_protesting(p.record.id):
 			continue
 		following.erase(p)
 		if is_instance_valid(p):
-			p.follow = null
+			p.stop_following()
 			resting[p.record.id] = now + float(cfg["rest_minutes"])
 			town.protests.return_to_forum(p)
 			hud.toast(String(lines["gave_up"]).replace("{who}", p.record.name), 3.0)
@@ -52,10 +52,7 @@ func update() -> void:
 		if p.position.distance_to(player.position) > float(cfg["notice_range"]) or not main.city_map.line_of_sight(p.position, player.position):
 			continue
 		following[p] = {"until": now + float(cfg["follow_minutes"])}
-		p.follow = player
-		p.follow_offset = Vector2(randf_range(-30.0, 30.0), randf_range(22.0, 34.0))
-		p.follow_speed = float(cfg["speed"])
-		p.follow_lose_distance = float(cfg["lose_distance"])
+		p.start_following(player, Vector2(randf_range(-30.0, 30.0), randf_range(22.0, 34.0)), float(cfg["speed"]), float(cfg["lose_distance"]))
 		_next_shout = maxf(_next_shout, now + 2.0)
 		hud.toast(String(lines["start_following"]).replace("{who}", p.record.name), 3.0)
 	# Shout now and then.

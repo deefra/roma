@@ -4,7 +4,8 @@
 		"_note": "Distances in pixels. Anyone outside, within sight_range and with nothing solid in between, sees a crime. steal_distance: how close to the front of the bread counter you must be to grab a loaf. If anyone sees it, everyone within hearing_range (even indoors) hears the shouting.",
 		"steal_distance": 20,
 		"sight_range": 160,
-		"hearing_range": 110
+		"hearing_range": 110,
+		"law_news_radius": 170
 	},
 	"opinion": {
 		"_note": "Opinion of the player runs from -100 to 100 and is worked out from what each person remembers (see events). Several memories add up. client_protection multiplies the bad part of the total for people of lower standing than the player's patron.",

@@ -32,7 +32,7 @@ var stage := ""
 var lost := 0
 var late := 0
 
-var _act := {}
+var _act := Activity.new()
 var _job := {}
 var _post := Vector2.ZERO
 var _ends_at := 0.0
@@ -53,9 +53,10 @@ func _init(t: TownLife) -> void:
 func start(p: Person, employer: Character, minutes: float) -> void:
 	var cfg: Dictionary = Content.economy["work"]
 	_job = Content.jobs[cfg["job"]]
-	_post = town.routines.work_spot(employer)
+	_post = town.work.work_spot(employer)
 	_ends_at = town.state.clock.minutes + minutes
-	_act = {"away": false, "toggle_at": town.state.clock.minutes}
+	_act = Activity.new()
+	_act.toggle_at = town.state.clock.minutes
 	active = true
 	p.auto_driven = true
 	p.speed = float(Content.settings["npc_walk_speed"])
@@ -70,12 +71,12 @@ func follow(p: Person, delta: float = 0.0) -> void:
 	if not active or p.is_travelling():
 		return
 	var now := town.state.clock.minutes
-	if now < float(_act["toggle_at"]):
+	if now < _act.toggle_at:
 		return
 	var wind_down := float(Content.economy["work"]["wind_down_minutes"])
-	if not _act["away"] and _ends_at - now < wind_down:
+	if not _act.away and _ends_at - now < wind_down:
 		return  # too late for another load
-	town.routines.carry_step(p, _act, _job, _post)
+	town.work.carry_step(p, _act, _job, _post)
 
 
 ## Ends the shift. The player's figure is back at the post, where the employer
@@ -101,7 +102,7 @@ func start_by_hand(employer: Character, minutes: float, pay: int, on_done: Calla
 	active = true
 	by_hand = true
 	_employer = employer
-	_post = town.routines.work_spot(employer)
+	_post = town.work.work_spot(employer)
 	_ends_at = town.state.clock.minutes + minutes
 	_pay = pay
 	_on_done = on_done
@@ -121,7 +122,7 @@ func _follow_by_hand(p: Person, delta: float) -> void:
 	var at_post := p.position.distance_to(_post) <= float(cfg["post_radius"])
 	if stage == "load" and town.state.clock.minutes >= _ends_at:
 		stage = "pay"
-		town.message.emit("The hours are up. Back to %s for your pay." % _employer.name)
+		town.message.emit(Content.say("work.hours_up", {"employer": _employer.name}))
 	match stage:
 		"load":
 			if at_post:
@@ -146,10 +147,10 @@ func _follow_by_hand(p: Person, delta: float) -> void:
 				var left := int(cfg["crates_per_shift"]) - delivered
 				if left <= 0 or town.state.clock.minutes >= _ends_at:
 					stage = "pay"
-					town.message.emit("That is the last one. Back to %s for your pay." % _employer.name)
+					town.message.emit(Content.say("work.last_crate", {"employer": _employer.name}))
 				else:
 					stage = "load"
-					town.message.emit("Delivered. %d more to go: back to the post." % left)
+					town.message.emit(Content.say("work.delivered", {"left": left}))
 				if _pending.get("when", "") == "delivery":
 					var event_id: String = _pending["id"]
 					_pending = {}
@@ -171,7 +172,7 @@ func _take_crate(p: Person) -> void:
 	_pending = town.work_events.roll(dest)
 	if not _pending.is_empty():
 		_pending["start"] = p.position.distance_to(town.map.door_of(dest))
-	town.message.emit("A crate for the %s." % town.map.label_of(dest))
+	town.message.emit(Content.say("work.crate_for", {"place": town.map.label_of(dest)}))
 
 
 ## How far along the road to the door he is, 0 to 1.
@@ -250,7 +251,7 @@ func objective_text() -> String:
 	var full := int(Content.economy["work"]["crates_per_shift"])
 	match stage:
 		"deliver":
-			return "On shift for %s: take the crate to the %s (%d of %d done; running may drop it)" % [_employer.name, town.map.label_of(dest), delivered, full]
+			return Content.say("work.task_deliver", {"employer": _employer.name, "place": town.map.label_of(dest), "done": delivered, "full": full})
 		"pay":
-			return "Shift done: go back to %s for your pay" % _employer.name
-	return "On shift for %s: pick up a crate at the post (%d of %d done)" % [_employer.name, delivered, full]
+			return Content.say("work.task_pay", {"employer": _employer.name})
+	return Content.say("work.task_load", {"employer": _employer.name, "done": delivered, "full": full})

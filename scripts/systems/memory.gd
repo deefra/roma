@@ -161,8 +161,33 @@ static func latest_law_by(c: Character, actor: String) -> Dictionary:
 	return best
 
 
+## Every field a memory can have, and its kind. Saving and loading go by this
+## table, so a new field only has to be listed here to survive a save (it used
+## to need a matching line in the loader, and was lost silently without one).
+## Always present: incident, event, by, victim, day, how, paid.
+const FIELDS := {
+	"incident": "string", "event": "string", "by": "string", "victim": "string",
+	"day": "int", "how": "string", "paid": "bool",
+	"from": "string",  # who told them
+	"law": "string",  # event "law": the law's id
+	"kind": "string", "target": "string",  # favours and promises (favours.gd, work_events.gd)
+	"due": "float",  # a promise: game minute it is due
+	"loan": "int", "repay_day": "int",  # a favour of coins: the loan, and the day it is due back
+	"owed": "bool",  # a favour not yet called in
+	"silenced": "bool", "spoken": "bool", "counted": "bool",  # already kept quiet / spoken of / counted
+}
+
+
+## A new memory of one incident. `extra` holds any other fields from FIELDS.
+static func make(incident: String, event: String, by: String, victim: String, day: int, how: String, extra: Dictionary = {}) -> Dictionary:
+	var m := {"incident": incident, "event": event, "by": by, "victim": victim, "day": day, "how": how, "paid": false}
+	m.merge(extra, true)
+	return m
+
+
 ## A memory loaded from a save file, with its numbers turned back into the
-## right kinds (JSON stores every number as a decimal).
+## right kinds (JSON stores every number as a decimal). Fields the table does
+## not know are kept as they are, and reported, rather than dropped.
 static func from_save(d: Dictionary) -> Dictionary:
 	var m := {
 		"incident": str(d.get("incident", "")),
@@ -173,21 +198,19 @@ static func from_save(d: Dictionary) -> Dictionary:
 		"how": str(d.get("how", "told")),
 		"paid": bool(d.get("paid", false)),
 	}
-	if d.has("from"):
-		m["from"] = str(d["from"])
-	if d.has("law"):
-		m["law"] = str(d["law"])
-	# Favours and promises (systems/favours.gd).
-	for key: String in ["kind", "target"]:
-		if d.has(key):
-			m[key] = str(d[key])
-	for key: String in ["due"]:
-		if d.has(key):
-			m[key] = float(d[key])
-	for key: String in ["loan", "repay_day"]:
-		if d.has(key):
-			m[key] = int(d[key])
-	for key: String in ["owed", "silenced", "spoken", "counted"]:
-		if d.has(key):
-			m[key] = bool(d[key])
+	for key: String in d:
+		if m.has(key):
+			continue
+		match FIELDS.get(key, ""):
+			"string":
+				m[key] = str(d[key])
+			"int":
+				m[key] = int(d[key])
+			"float":
+				m[key] = float(d[key])
+			"bool":
+				m[key] = bool(d[key])
+			_:
+				push_warning("[Memory] unknown field \"%s\" in a saved memory; keeping it as it is. Add it to Memory.FIELDS." % key)
+				m[key] = d[key]
 	return m

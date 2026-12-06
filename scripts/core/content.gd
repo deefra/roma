@@ -12,7 +12,9 @@ extends Node
 ## In the JSON files, any key starting with "_" (such as "_note", "_verify" or
 ## "_simplified") is a note for humans. The game ignores it.
 
-const DATA_DIR := "res://data/"
+## The folder the data files are read from. Change it (before load_all) to run
+## the game on another set of data, for example a test set or a mod.
+var data_dir := "res://data/"
 
 ## Roles the game code knows how to handle. Every person in people.json must
 ## use one of these. A new role needs new code as well as new data.
@@ -34,6 +36,8 @@ var laws: Dictionary = {}
 var dialogue: Dictionary = {}
 ## Witnesses, opinions, gossip and patronage (society.json).
 var society: Dictionary = {}
+## Lines said to the player outside conversations (text.json): section -> name -> line.
+var text: Dictionary = {}
 ## Job id -> job (jobs.json).
 var jobs: Dictionary = {}
 ## Schedule id -> list of steps (schedules.json).
@@ -41,6 +45,14 @@ var schedules: Dictionary = {}
 
 ## Every problem found while loading. Empty means all content is fine.
 var errors: PackedStringArray = []
+
+## Lookups built once after loading, so nobody has to search the lists.
+## Person id -> entry in people.json.
+var _person_by_id: Dictionary = {}
+## Person id -> the id of the person whose stand-in they are (people.json, stand_in).
+var _stands_in_for: Dictionary = {}
+## Schedule id -> true if the routine includes a morning reception.
+var _receives: Dictionary = {}
 
 
 func _ready() -> void:
@@ -58,6 +70,7 @@ func load_all() -> void:
 	work_events = _load_file("work_events.json")
 	laws = _load_file("laws.json")
 	dialogue = _load_file("dialogue.json")
+	text = _load_file("text.json")
 	society = _load_file("society.json")
 	var station_file := _load_file("stations.json")
 	var people_file := _load_file("people.json")
@@ -66,15 +79,16 @@ func load_all() -> void:
 
 	# Only check the details once every file could at least be read.
 	if errors.is_empty():
-		_check_file("stations.json", station_file, {"date_range?": "dict", "stations": "array"})
-		_check_file("people.json", people_file, {"people": "array"})
-		_check_file("jobs.json", jobs_file, {"jobs": "dict"})
-		_check_file("schedules.json", schedules_file, {"schedules": "dict"})
+		_check("stations.json", station_file, {"date_range?": "dict", "stations": "array"})
+		_check("people.json", people_file, {"people": "array"})
+		_check("jobs.json", jobs_file, {"jobs": "dict"})
+		_check("schedules.json", schedules_file, {"schedules": "dict"})
 	if errors.is_empty():
 		stations = station_file["stations"]
 		people = people_file["people"]
 		jobs = jobs_file["jobs"]
 		schedules = schedules_file["schedules"]
+		_build_indexes()
 		_validate_all()
 		_validate_work_events()
 
@@ -110,27 +124,38 @@ func find_station(id: String) -> Dictionary:
 
 ## A person's entry in people.json, or {} if there is none.
 func find_person(id: String) -> Dictionary:
-	for p: Variant in people:
-		if typeof(p) == TYPE_DICTIONARY and p.get("id") == id:
-			return p
-	return {}
+	return _person_by_id.get(id, {})
 
 
-## True if this routine (schedules.json) includes a morning reception.
 ## The person whose business this person minds while they are away (the one
 ## whose "stand_in" names them), or "" if none.
 func stands_in_for(id: String) -> String:
+	return _stands_in_for.get(id, "")
+
+
+## True if this routine (schedules.json) includes a morning reception, so
+## whoever follows it holds one and can take clients.
+func schedule_receives(schedule_id: String) -> bool:
+	return _receives.get(schedule_id, false)
+
+
+## Builds the lookups above. Called once the files have been loaded and checked.
+func _build_indexes() -> void:
+	_person_by_id.clear()
+	_stands_in_for.clear()
+	_receives.clear()
 	for p: Variant in people:
-		if typeof(p) == TYPE_DICTIONARY and p.get("stand_in", "") == id:
-			return p.get("id", "")
-	return ""
-
-
-func _schedule_receives(schedule_id: String) -> bool:
-	for s: Variant in schedules.get(schedule_id, []):
-		if typeof(s) == TYPE_DICTIONARY and s.get("do") == "receive":
-			return true
-	return false
+		if typeof(p) != TYPE_DICTIONARY:
+			continue
+		_person_by_id[p.get("id")] = p
+		if p.get("stand_in", "") != "":
+			_stands_in_for[p["stand_in"]] = p.get("id", "")
+	for id: String in schedules:
+		if id.begins_with("_"):
+			continue
+		for step: Variant in schedules[id]:
+			if typeof(step) == TYPE_DICTIONARY and step.get("do") == "receive":
+				_receives[id] = true
 
 
 ## Display name of an order or census class, e.g. social_name("orders", "patrician").
@@ -141,12 +166,30 @@ func social_name(list_key: String, id: String) -> String:
 	return "Unknown"
 
 
+## The id of the place or building that plays `role` in the rules (map.json, roles).
+func place_for(role: String) -> String:
+	return String(map["roles"][role])
+
+
+## A line from text.json, "section.name", with each {value} in it filled in from
+## `values`. A missing line is reported and shows as its own key.
+func say(key: String, values: Dictionary = {}) -> String:
+	var line: Variant = text.get(key.get_slice(".", 0), {}).get(key.get_slice(".", 1))
+	if typeof(line) != TYPE_STRING:
+		push_error("[Content] text.json has no line \"%s\"" % key)
+		return key
+	var result: String = line
+	for name: String in values:
+		result = result.replace("{%s}" % name, str(values[name]))
+	return result
+
+
 # ---------------------------------------------------------------------------
 # Loading
 # ---------------------------------------------------------------------------
 
 func _load_file(file: String) -> Dictionary:
-	var path := DATA_DIR + file
+	var path := data_dir + file
 	if not FileAccess.file_exists(path):
 		errors.append("%s: file not found" % file)
 		return {}
@@ -165,11 +208,36 @@ func _load_file(file: String) -> Dictionary:
 # kind of value each holds. A "?" after a field name means it is optional.
 # ---------------------------------------------------------------------------
 
-func _validate_all() -> void:
-	var date_range := {"from_bc": "int", "to_bc": "int"}
+## Ids found while checking one file, needed to check the files that refer to it.
+var _order_ids: Array = []
+var _census_ids: Array = []
+var _building_ids: Array = []
+var _place_ids: Array = []
+var _stall_ids: Array = []
+## The shape of a date_range entry (social.json, calendar.json).
+const DATE_RANGE := {"from_bc": "int", "to_bc": "int"}
 
-	# settings.json
-	_check_file("settings.json", settings, {
+
+func _validate_all() -> void:
+	# The map comes before jobs and people, which refer to its buildings and places;
+	# social comes before stations and people, for the same reason.
+	_validate_settings()
+	_validate_calendar()
+	_validate_social()
+	_validate_stations()
+	_validate_map()
+	_validate_jobs_and_schedules()
+	_validate_people()
+	_validate_crowds()
+	_validate_economy()
+	_validate_laws()
+	_validate_society()
+	_validate_text()
+	_validate_dialogue()
+
+
+func _validate_settings() -> void:
+	_check("settings.json", settings, {
 		"day_length_seconds": "number", "start_month": "string", "start_day": "int",
 		"start_hour": "number", "player_walk_speed": "number", "player_run_speed": "number",
 		"talk_distance": "number", "npc_walk_speed": "number", "zoom": "dict", "dev_tools?": "bool"})
@@ -178,9 +246,9 @@ func _validate_all() -> void:
 	if _is_num(settings.get("day_length_seconds")) and float(settings["day_length_seconds"]) <= 0:
 		_fail("settings.json", "day_length_seconds must be more than 0")
 
-	# calendar.json
-	if _check_file("calendar.json", calendar, {"date_range": "dict", "months": "array", "parts_of_day": "array"}):
-		_check("calendar.json, date_range", calendar["date_range"], date_range)
+func _validate_calendar() -> void:
+	if _check("calendar.json", calendar, {"date_range": "dict", "months": "array", "parts_of_day": "array"}):
+		_check("calendar.json, date_range", calendar["date_range"], DATE_RANGE)
 		var month_ids := _check_list("calendar.json", "months", calendar["months"], {"id": "string", "name": "string", "days": "int"})
 		_check_list("calendar.json", "parts_of_day", calendar["parts_of_day"], {"from_hour": "number", "name": "string"})
 		var start_month: Variant = settings.get("start_month")
@@ -192,16 +260,14 @@ func _validate_all() -> void:
 						and (int(settings["start_day"]) < 1 or int(settings["start_day"]) > int(m["days"])):
 					_fail("settings.json", "start_day %d does not exist in %s" % [int(settings["start_day"]), m["name"]])
 
-	# social.json
-	var order_ids: Array = []
-	var census_ids: Array = []
-	if _check_file("social.json", social, {"date_range": "dict", "orders": "array", "census_classes": "array"}):
-		_check("social.json, date_range", social["date_range"], date_range)
+func _validate_social() -> void:
+	if _check("social.json", social, {"date_range": "dict", "orders": "array", "census_classes": "array"}):
+		_check("social.json, date_range", social["date_range"], DATE_RANGE)
 		var entry_schema := {"id": "string", "name": "string", "description": "string"}
-		order_ids = _check_list("social.json", "orders", social["orders"], entry_schema)
-		census_ids = _check_list("social.json", "census_classes", social["census_classes"], entry_schema)
+		_order_ids = _check_list("social.json", "orders", social["orders"], entry_schema)
+		_census_ids = _check_list("social.json", "census_classes", social["census_classes"], entry_schema)
 
-	# stations.json
+func _validate_stations() -> void:
 	var station_ids := _check_list("stations.json", "stations", stations, {
 		"id": "string", "name": "string", "difficulty": "string", "order": "string",
 		"census_class": "string", "standing": "int", "money": "int", "tunic": "color",
@@ -211,32 +277,35 @@ func _validate_all() -> void:
 	for i in stations.size():
 		var s: Dictionary = stations[i]
 		var where := "stations.json, entry %d (%s)" % [i + 1, s.get("id", "?")]
-		if not order_ids.has(s.get("order")):
+		if not _order_ids.has(s.get("order")):
 			_fail(where, "order \"%s\" is not listed in social.json" % s.get("order"))
-		if not census_ids.has(s.get("census_class")):
+		if not _census_ids.has(s.get("census_class")):
 			_fail(where, "census_class \"%s\" is not listed in social.json" % s.get("census_class"))
 
-	# map.json (checked first: people refer to its buildings)
-	var building_ids: Array = []
-	var place_ids: Array = []
-	var stall_ids: Array = []
-	if _check_file("map.json", map, {
+func _validate_map() -> void:
+	if _check("map.json", map, {
 			"world_size": "pair", "ground": "dict", "road_color": "color",
-			"roads": "array", "plaza": "dict", "places": "array", "stalls?": "array", "buildings": "array"}):
+			"roads": "array", "plaza": "dict", "places": "array", "stalls?": "array", "buildings": "array", "roles": "dict"}):
 		_check("map.json, ground", map["ground"], {"tile": "int", "color_a": "color", "color_b": "color"})
 		_check("map.json, plaza", map["plaza"], {"rect": "rect", "color": "color", "label": "string", "label_color": "color", "pool": "pair"})
 		for i in map["roads"].size():
 			if _type_problem(map["roads"][i], "rect") != "":
 				_fail("map.json, road %d" % (i + 1), "should be four numbers like [0, 720, 1800, 70]")
-		building_ids = _check_list("map.json", "buildings", map["buildings"], {"id": "string", "label": "string", "rect": "rect", "wall": "color", "roof": "color"})
-		place_ids = _check_list("map.json", "places", map["places"], {"id": "string", "center": "pair", "radius": "number"})
+		_building_ids = _check_list("map.json", "buildings", map["buildings"], {"id": "string", "label": "string", "rect": "rect", "wall": "color", "roof": "color"})
+		_place_ids = _check_list("map.json", "places", map["places"], {"id": "string", "center": "pair", "radius": "number"})
+		if _check("map.json, roles", map["roles"], {"public_square": "string", "senate_house": "string", "bakery": "string"}):
+			for role: String in ["public_square", "senate_house", "bakery"]:
+				var role_id: String = map["roles"][role]
+				var known := _place_ids if role == "public_square" else _building_ids
+				if not known.has(role_id):
+					_fail("map.json, roles", "%s is \"%s\", which is not a %s in this file" % [role, role_id, "place" if role == "public_square" else "building"])
 		if map.has("stalls"):
-			stall_ids = _check_list("map.json", "stalls", map["stalls"], {"id": "string", "label": "string", "rect": "rect", "awning": "color", "seller_side?": "string", "queue?": "pair"})
+			_stall_ids = _check_list("map.json", "stalls", map["stalls"], {"id": "string", "label": "string", "rect": "rect", "awning": "color", "seller_side?": "string", "queue?": "pair"})
 			for st: Dictionary in map["stalls"]:
 				if not ["north", "south"].has(st.get("seller_side", "south")):
 					_fail("map.json, stall \"%s\"" % st.get("id", "?"), "seller_side should be \"north\" or \"south\"")
 
-	# jobs.json and schedules.json
+func _validate_jobs_and_schedules() -> void:
 	for job_id: String in jobs:
 		if not job_id.begins_with("_"):
 			var jw := "jobs.json, job \"%s\"" % job_id
@@ -248,14 +317,14 @@ func _validate_all() -> void:
 			var style: String = job.get("style", "stand")
 			if not ["stand", "indoors", "stall", "carry"].has(style):
 				_fail(jw, "style should be \"stand\", \"indoors\", \"stall\" or \"carry\"")
-			if style == "stall" and not building_ids.has(job.get("store", "")):
+			if style == "stall" and not _building_ids.has(job.get("store", "")):
 				_fail(jw, "a stall job needs a \"store\": the building its goods are fetched from")
 			if style == "carry":
 				var targets: Array = job.get("carry_to", [])
 				if targets.is_empty():
 					_fail(jw, "a carry job needs \"carry_to\": a list of buildings to carry loads to")
 				for t: Variant in targets:
-					if not building_ids.has(t):
+					if not _building_ids.has(t):
 						_fail(jw, "carry_to: \"%s\" is not a building in map.json" % t)
 	for schedule_id: String in schedules:
 		if schedule_id.begins_with("_"):
@@ -277,10 +346,10 @@ func _validate_all() -> void:
 			last = int(step["from"])
 			if not KNOWN_ACTIVITIES.has(step["do"]):
 				_fail("%s step %d" % [where, i + 1], "\"%s\" is not a known activity. Known: %s" % [step["do"], ", ".join(KNOWN_ACTIVITIES)])
-			if step["do"] == "wander" and not (place_ids.has(step.get("place")) or building_ids.has(step.get("place"))):
+			if step["do"] == "wander" and not (_place_ids.has(step.get("place")) or _building_ids.has(step.get("place"))):
 				_fail("%s step %d" % [where, i + 1], "wander needs a \"place\" from map.json")
 
-	# people.json
+func _validate_people() -> void:
 	var person_ids := _check_list("people.json", "people", people, {
 		"id": "string", "name": "string", "role": "string", "standing": "int",
 		"position?": "pair", "tunic": "color", "stripe?": "color_or_empty",
@@ -295,15 +364,15 @@ func _validate_all() -> void:
 			_fail(where, "the id \"player\" is reserved for the player")
 		if not KNOWN_ROLES.has(p.get("role")):
 			_fail(where, "role \"%s\" is unknown. Known roles: %s" % [p.get("role"), ", ".join(KNOWN_ROLES)])
-		if p.get("order", "") != "" and not order_ids.has(p["order"]):
+		if p.get("order", "") != "" and not _order_ids.has(p["order"]):
 			_fail(where, "order \"%s\" is not listed in social.json" % p["order"])
-		if p.get("census_class", "") != "" and not census_ids.has(p["census_class"]):
+		if p.get("census_class", "") != "" and not _census_ids.has(p["census_class"]):
 			_fail(where, "census_class \"%s\" is not listed in social.json" % p["census_class"])
-		if not building_ids.has(p.get("home")):
+		if not _building_ids.has(p.get("home")):
 			_fail(where, "home \"%s\" is not a building in map.json" % p.get("home"))
-		if p.get("workplace", "") != "" and not (building_ids.has(p["workplace"]) or place_ids.has(p["workplace"]) or stall_ids.has(p["workplace"])):
+		if p.get("workplace", "") != "" and not (_building_ids.has(p["workplace"]) or _place_ids.has(p["workplace"]) or _stall_ids.has(p["workplace"])):
 			_fail(where, "workplace \"%s\" is not a building, place or stall in map.json" % p["workplace"])
-		if jobs.get(p.get("job", ""), {}).get("style", "") == "stall" and not stall_ids.has(p.get("workplace", "")):
+		if jobs.get(p.get("job", ""), {}).get("style", "") == "stall" and not _stall_ids.has(p.get("workplace", "")):
 			_fail(where, "a stall job needs a stall from map.json as its workplace")
 		if not schedules.has(p.get("schedule")):
 			_fail(where, "schedule \"%s\" is not in schedules.json" % p.get("schedule"))
@@ -321,14 +390,14 @@ func _validate_all() -> void:
 			_fail(where, "sex should be \"male\" or \"female\"")
 		if p.get("patron", "") != "":
 			var great: Dictionary = find_person(p["patron"])
-			if great.is_empty() or not _schedule_receives(great.get("schedule", "")):
+			if great.is_empty() or not schedule_receives(great.get("schedule", "")):
 				_fail(where, "patron \"%s\" should be someone in people.json whose routine includes \"receive\"" % p["patron"])
 		if p.get("stand_in", "") != "":
 			if find_person(p["stand_in"]).is_empty() or p["stand_in"] == p.get("id"):
 				_fail(where, "stand_in \"%s\" should be someone else in people.json" % p["stand_in"])
 
-	# crowds.json
-	if _check_file("crowds.json", crowds, {"attendant": "dict", "beggar": "dict"}):
+func _validate_crowds() -> void:
+	if _check("crowds.json", crowds, {"attendant": "dict", "beggar": "dict"}):
 		if _check("crowds.json, attendant", crowds["attendant"], {"name": "string", "standing": "int", "tunic": "color", "offsets": "array"}):
 			for off: Variant in crowds["attendant"]["offsets"]:
 				if _type_problem(off, "pair") != "":
@@ -337,8 +406,8 @@ func _validate_all() -> void:
 			"name": "string", "standing": "int", "tunic": "color", "wander": "number",
 			"area": "rect", "min": "int", "max": "int", "price_step": "number"})
 
-	# economy.json
-	if _check_file("economy.json", economy, {
+func _validate_economy() -> void:
+	if _check("economy.json", economy, {
 			"bread": "dict", "work": "dict", "survival": "dict",
 			"charity": "dict", "unrest": "dict", "employer_trust": "dict"}):
 		_check("economy.json, bread", economy["bread"], {
@@ -371,8 +440,8 @@ func _validate_all() -> void:
 		_check("economy.json, charity", economy["charity"], {"coin": "int", "popularity_gain": "int"})
 		_check("economy.json, unrest", economy["unrest"], {"daily_decrease": "int", "restless_at": "number", "per_restless_person": "int", "per_hungry_person": "int", "hungry_at": "number", "calm_when_at_most": "int", "popularity_loss_when_bread_expensive": "int"})
 
-	# laws.json
-	if _check_file("laws.json", laws, {"rules": "dict", "laws": "array"}):
+func _validate_laws() -> void:
+	if _check("laws.json", laws, {"rules": "dict", "laws": "array"}):
 		_check("laws.json, rules", laws["rules"], {"min_standing": "int", "cooldown_days": "int"})
 		_check_list("laws.json", "laws", laws["laws"], {"id": "string", "name": "string", "summary": "string", "cost": "int", "effects": "dict", "message": "string", "reputation?": "dict"})
 		for i in laws["laws"].size():
@@ -389,8 +458,8 @@ func _validate_all() -> void:
 					"knows": "number", "while_hungry?": "number", "hungry_at?": "number",
 					"job_while_in_force?": "dict", "indifferent_roles?": "array"})
 
-	# society.json
-	if _check_file("society.json", society, {"witness": "dict", "opinion": "dict", "events": "dict", "reactions": "dict", "gossip": "dict", "routine": "dict", "protest": "dict", "memory_days": "int", "patronage": "dict", "acquaintance": "dict", "favours": "dict", "call_in": "dict", "patron_asks": "dict", "morning_calls": "dict"}):
+func _validate_society() -> void:
+	if _check("society.json", society, {"witness": "dict", "opinion": "dict", "events": "dict", "reactions": "dict", "gossip": "dict", "routine": "dict", "protest": "dict", "memory_days": "int", "patronage": "dict", "acquaintance": "dict", "favours": "dict", "call_in": "dict", "patron_asks": "dict", "morning_calls": "dict"}):
 		_check("society.json, patron_asks", society["patron_asks"], {"escort_chance": "number", "summon_chance": "number", "escort_range": "number", "escort_slack_minutes": "number", "escort_due_minutes": "number", "escort_gain": "number", "summon_gain": "number"})
 		_check("society.json, call_in", society["call_in"], {"opinion_bar": "number", "strong_word_gain": "number", "good_word_gain": "number", "bad_word_drop": "number", "bad_news_drop": "number"})
 		_check("society.json, favours", society["favours"], {"max_per_day": "int", "check_every_minutes": "number", "ask_hours": "pair", "notice_range": "number",
@@ -398,7 +467,7 @@ func _validate_all() -> void:
 			"never_roles": "array", "hand_jobs": "array", "hand_minutes": "number", "hand_hunger_cost": "number", "coin_amount": "int",
 			"repay_after_days": "pair", "promise_due_hour": "int", "player_max_loaves": "int"})
 		_check("society.json, acquaintance", society["acquaintance"], {"attend_range": "number", "attend_gain": "number", "known_at": "number", "noticed_at": "number", "max": "number", "fade_after_days": "int", "fade_per_day": "number"})
-		_check("society.json, witness", society["witness"], {"steal_distance": "number", "sight_range": "number", "hearing_range": "number"})
+		_check("society.json, witness", society["witness"], {"steal_distance": "number", "sight_range": "number", "hearing_range": "number", "law_news_radius": "number"})
 		_check("society.json, opinion", society["opinion"], {"client_protection": "number"})
 		for kind: String in society["events"]:
 			if kind.begins_with("_"):
@@ -430,8 +499,19 @@ func _validate_all() -> void:
 					_fail("society.json, morning_calls", "caller_schedules: \"%s\" is not in schedules.json" % s)
 		_check("society.json, patronage", society["patronage"], {"min_standing_gap": "int", "client_standing_bonus": "int", "salutatio_hours": "pair", "gift_chance": "number", "gift": "pair", "break_standing_loss": "int"})
 
-	# dialogue.json
-	if _check_file("dialogue.json", dialogue, {
+func _validate_text() -> void:
+	for section: String in text:
+		if section.begins_with("_"):
+			continue
+		if typeof(text[section]) != TYPE_DICTIONARY:
+			_fail("text.json", "section \"%s\" should be an object written in { }" % section)
+			continue
+		for line_name: String in text[section]:
+			if not line_name.begins_with("_") and typeof(text[section][line_name]) != TYPE_STRING:
+				_fail("text.json, %s" % section, "\"%s\" should be text in quotes" % line_name)
+
+func _validate_dialogue() -> void:
+	if _check("dialogue.json", dialogue, {
 			"role_groups": "dict", "default_group": "string", "greetings": "dict",
 			"attendant_turns_away": "string", "beggar": "dict", "protest": "dict", "law_talk": "dict", "rumors": "dict", "bread_line": "dict", "patronage": "dict", "theft": "dict", "work": "dict", "asks": "dict", "patron_asks": "dict"}):
 		_check("dialogue.json, work", dialogue["work"], {"stand_in": "string", "refused": "string", "trust_high": "string", "trust_low": "string", "dropped": "string", "late": "string", "note_lost": "string", "note_late": "string", "note_reliable": "string"})
@@ -474,9 +554,11 @@ func _validate_all() -> void:
 
 ## work_events.json: every event has its choices, effects the game knows and a
 ## default that exists.
+
+
 func _validate_work_events() -> void:
 	var file := "work_events.json"
-	if not _check_file(file, work_events, {"chance_per_crate": "number", "max_per_shift": "int", "staged": "dict", "message": "dict", "rumour_lines": "dict", "events": "dict"}):
+	if not _check(file, work_events, {"chance_per_crate": "number", "max_per_shift": "int", "event_position": "pair", "staged": "dict", "message": "dict", "rumour_lines": "dict", "events": "dict"}):
 		return
 	_check(file + ", staged", work_events["staged"], {"trust_loss": "number", "repeat_extra": "number", "found_out_loss": "number"})
 	_check(file + ", message", work_events["message"], {"minutes": "number", "acquaintance_gain": "number"})
@@ -500,10 +582,6 @@ func _validate_work_events() -> void:
 				for effect: Variant in outcome["do"]:
 					if typeof(effect) != TYPE_DICTIONARY or effect.size() != 1 or not effects.has(effect.keys()[0]):
 						_fail(where, "each effect must be one of: " + ", ".join(effects))
-
-
-func _check_file(file: String, data: Dictionary, schema: Dictionary) -> bool:
-	return _check(file, data, schema)
 
 
 ## Checks every entry of a list. Returns the ids found, and reports duplicates.

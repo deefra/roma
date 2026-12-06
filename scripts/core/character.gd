@@ -123,47 +123,41 @@ static func extra(extra_name: String, extra_role: String, extra_standing: int, e
 	return c
 
 
+## The plain fields that are saved, by name. Saving and loading go by this list,
+## so a new plain field only has to be added here (and as a `var` above). A
+## missing field in an older save keeps the default given by its `var`. The
+## fields that hold lists or records (memories, acquaintance, trust, work_record)
+## are written out by hand below.
+const SAVED_FIELDS: Array[String] = [
+	"id", "name", "role", "station", "order", "census_class", "sex", "status", "owner",
+	"standing", "money", "popularity", "hunger", "loaves",
+	"home", "job", "workplace", "schedule", "shops", "habit",
+	"patron", "last_salutatio_day", "tunic", "stripe",
+]
+
+
 func to_dict() -> Dictionary:
-	return {
-		"id": id, "name": name, "role": role, "station": station,
-		"order": order, "census_class": census_class, "sex": sex, "status": status, "owner": owner,
-		"standing": standing, "money": money, "popularity": popularity,
-		"hunger": hunger, "loaves": loaves,
-		"home": home, "job": job, "workplace": workplace, "schedule": schedule, "shops": shops, "habit": habit,
-		"memories": memories.duplicate(true),
-		"patron": patron, "last_salutatio_day": last_salutatio_day, "acquaintance": acquaintance.duplicate(true),
-		"trust": trust.duplicate(true), "work_record": work_record.duplicate(true), "tunic": tunic, "stripe": stripe,
-	}
+	var d := {}
+	for field in SAVED_FIELDS:
+		d[field] = get(field)
+	d["memories"] = memories.duplicate(true)
+	d["acquaintance"] = acquaintance.duplicate(true)
+	d["trust"] = trust.duplicate(true)
+	d["work_record"] = work_record.duplicate(true)
+	return d
 
 
 static func from_dict(d: Dictionary) -> Character:
 	var c := Character.new()
-	c.id = str(d.get("id", ""))
-	c.name = str(d.get("name", ""))
-	c.role = str(d.get("role", ""))
-	c.station = str(d.get("station", ""))
-	c.order = str(d.get("order", ""))
-	c.census_class = str(d.get("census_class", ""))
-	# Saves from before this field existed: take it from people.json.
-	c.sex = str(d.get("sex", Content.find_person(c.id).get("sex", "male")))
-	c.status = str(d.get("status", "free"))
-	c.owner = str(d.get("owner", ""))
-	c.standing = int(d.get("standing", 0))
-	c.money = int(d.get("money", 0))
-	c.popularity = int(d.get("popularity", 50))
-	c.hunger = float(d.get("hunger", 0.0))
-	c.loaves = int(d.get("loaves", 0))
-	c.home = str(d.get("home", ""))
-	c.job = str(d.get("job", ""))
-	c.workplace = str(d.get("workplace", ""))
-	c.schedule = str(d.get("schedule", ""))
-	c.shops = str(d.get("shops", "self"))
-	c.habit = str(d.get("habit", "steady"))
+	for field in SAVED_FIELDS:
+		if d.has(field):
+			c.set(field, _as_same_kind(d[field], c.get(field)))
+	if not d.has("sex"):
+		# Saves from before this field existed: take it from people.json.
+		c.sex = str(Content.find_person(c.id).get("sex", "male"))
 	for m: Variant in d.get("memories", []):
 		if typeof(m) == TYPE_DICTIONARY:
 			c.memories.append(Memory.from_save(m))
-	c.patron = str(d.get("patron", ""))
-	c.last_salutatio_day = int(d.get("last_salutatio_day", -1))
 	var known: Variant = d.get("acquaintance", {})
 	if typeof(known) == TYPE_DICTIONARY:
 		for host: String in known:
@@ -179,6 +173,17 @@ static func from_dict(d: Dictionary) -> Character:
 		for employer: String in record:
 			if typeof(record[employer]) == TYPE_DICTIONARY:
 				c.work_record[employer] = {"staged": int(record[employer].get("staged", 0))}
-	c.tunic = str(d.get("tunic", "#8b6b4a"))
-	c.stripe = str(d.get("stripe", ""))
 	return c
+
+
+## A saved value turned into the same kind as `like` (JSON stores every number
+## as a decimal, and anything could have been written by hand).
+static func _as_same_kind(value: Variant, like: Variant) -> Variant:
+	match typeof(like):
+		TYPE_STRING:
+			return str(value)
+		TYPE_INT:
+			return int(value)
+		TYPE_FLOAT:
+			return float(value)
+	return value

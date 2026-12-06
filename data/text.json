@@ -1,0 +1,126 @@
+{
+	"_note": "Lines the game says to the player that are not part of a conversation: menus, messages, the status block, hints. Looked up in code as Content.say(\"section.name\", {\"value\": ...}); {value} in a line is filled in by the game. Conversations themselves are in dialogue.json. The opening screen and the I-key overlay keep their text in code, because the opening screen has to work even when this file is broken.",
+
+	"game": {
+		"welcome": "Welcome to Rome, {name}. Find work, find patrons, find power.",
+		"save_blocked": "Finish the shift before saving, or give it up from the menu.",
+		"saved": "Game saved.",
+		"save_failed": "Could not save the game: {error}",
+		"load_failed": "Could not load the game: {error}.",
+		"loaded": "Game loaded. {date}, {part}.",
+		"road_title": "On the road",
+		"go_on": "Go on   [E]"
+	},
+
+	"menu": {
+		"title": "Game menu",
+		"text": "Time stands still while this menu is open.",
+		"resume": "Resume   [Esc]",
+		"save": "Save game",
+		"load": "Load saved game",
+		"rest": "Rest or sleep   [R]",
+		"give_up": "Give up the shift (no pay)",
+		"gave_up": "You give up the shift.",
+		"dev_tools": "Dev tools   [`]",
+		"new_life": "Start a new life",
+		"confirm_title": "Start a new life?",
+		"confirm_text": "You will return to the opening screen. Anything you have not saved will be lost.",
+		"confirm_yes": "Yes, start a new life",
+		"confirm_no": "No, go back   [Esc]",
+		"rest_title": "Rest",
+		"rest_text": "Time passes quickly while you rest. People go about their day, and you still get hungry.",
+		"rest_blocked": "You are on shift. Finish it, or give it up from the menu.",
+		"wait_hour": "Wait one hour",
+		"wait_midday": "Wait until midday (hour 12)",
+		"sleep": "Sleep until dawn (hour 6)",
+		"back": "Back   [Esc]",
+		"waiting": "Waiting",
+		"sleeping": "Sleeping",
+		"woke_at_dawn": "You wake at dawn, {date}."
+	},
+
+	"hint": {
+		"steal": "   [T]  Grab a loaf from the counter ({watchers})",
+		"nobody_watching": "nobody is watching",
+		"one_watcher": "1 person can see you",
+		"many_watchers": "{count} people can see you",
+		"talk": "[E]  Talk to {name}{extra}",
+		"keys": "WASD / arrows: move   Shift: run   E: talk   L: speak in the Senate (senators)   R: rest / sleep   F: eat a loaf you carry   I: show what people are doing   Esc: menu"
+	},
+
+	"status": {
+		"main": "{name}  -  {station} ({rank})\n{order} order, {census} census class\nDay {day}: {date}, {part}     Money: {money}\nStanding: {standing}{client}     Favour of the people: {popularity}\nHunger: {hunger}%{loaves}     Bread: {price} a loaf (bakery: {bakery})     Unrest: {unrest}",
+		"client": " (client of {patron})",
+		"loaves": " (carrying {count} loaves, F to eat)",
+		"bakery_closed": "closed",
+		"bakery_sold_out": "sold out",
+		"bakery_empty": "empty",
+		"bakery_on_counter": "{count} on the counter",
+		"bakery_more": ", more at hour {hour}"
+	},
+
+	"senate": {
+		"title": "The Senate",
+		"intro": "You rise to address the Senate. Which measure will you speak for?",
+		"urge": "Urge the {name}: {summary}{money}",
+		"costs": " (costs you {amount})",
+		"gain": " (you gain {amount})",
+		"only_senators": "Only senators (Standing {standing}+) may speak in the Senate. Win patrons to climb higher.",
+		"cooldown": "The Senate has only just debated a measure. Wait {days} more day(s).",
+		"cannot_afford": "You cannot afford to fund the {law}."
+	},
+
+	"time": {
+		"new_day": "{date} begins. Bread now costs {price} a loaf.",
+		"collapsed": "You have collapsed from hunger",
+		"woke_collapsed": "You wake hours later, {lost} lighter. Buy bread!"
+	},
+
+	"theft": {
+		"unseen": "You slip a loaf under your tunic and eat it in an alley. Nobody saw.",
+		"seen": "\"Thief!\" {names} saw you. People turn to look.",
+		"shout_after": "{who} shouts after you: {line}"
+	},
+
+	"bread": {
+		"today": "\n\nBread today: {price} a loaf, {left} left. You have {money}.",
+		"buy": "Buy a loaf ({price})",
+		"sold_out": "\"Sold out, I said.\"",
+		"no_coin": "\"No coin, no bread,\" comes the answer, with a shrug.",
+		"bought_carry": "You buy a warm loaf and tuck it into your tunic. ({count} carried)",
+		"bought_eat": "You buy a warm loaf and eat it on the spot.",
+		"next_called": "\"Next!\" You took too long, and the next customer is served."
+	},
+
+	"talk": {
+		"attendants_push": "{noble}'s attendants push you back.",
+		"now_client": "You are now a client of {patron}. Your standing rises.",
+		"too_little": "You have too little to spare.",
+		"lending_hand": "Lending a hand",
+		"give_coin": "Give a coin ({amount})",
+		"ask_rumour": "Ask what people are saying",
+		"nothing_to_give": "You have nothing to give.",
+		"beggar_blesses": "The beggar blesses you. Word of small kindnesses travels fast.",
+		"message_passed": "You pass the message on. {patron} will hear it was done."
+	},
+
+	"work": {
+		"always_hiring": "\n\nThey are always looking for strong backs to unload crates.",
+		"too_grand": "\n\n\"Surely a person of your standing isn't looking for stall work?\"",
+		"by_hand": "Work a shift: carry the crates yourself ({low}-{high} asses)",
+		"by_itself": "Work a shift: let the hours pass ({low}-{high} asses)",
+		"hauling": "Hauling crates",
+		"hauled": "You haul crates for a few hours. {who} pays you {pay}.",
+		"paid_via": "{agent}, for {employer},",
+		"carried_one": "You have carried 1 crate today. {who} pays you {pay}.{note}",
+		"carried_many": "You have carried {count} crates today. {who} pays you {pay}.{note}",
+		"carried_none": "You have carried nothing worth paying for, so {who} pays you nothing.{note}",
+		"hours_up": "The hours are up. Back to {employer} for your pay.",
+		"last_crate": "That is the last one. Back to {employer} for your pay.",
+		"delivered": "Delivered. {left} more to go: back to the post.",
+		"crate_for": "A crate for the {place}.",
+		"task_deliver": "On shift for {employer}: take the crate to the {place} ({done} of {full} done; running may drop it)",
+		"task_pay": "Shift done: go back to {employer} for your pay",
+		"task_load": "On shift for {employer}: pick up a crate at the post ({done} of {full} done)"
+	}
+}

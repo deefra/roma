@@ -79,7 +79,7 @@ func steal() -> void:
 	var result := main.town.witnesses.steal_bread(main.player.position)
 	var seen: Array = result["witnesses"]
 	if seen.is_empty():
-		main.hud.toast("You slip a loaf under your tunic and eat it in an alley. Nobody saw.", 4.0)
+		main.hud.toast(Content.say("theft.unseen"), 4.0)
 		return
 	if result["confronter"] != null:
 		_confront(result["confronter"], result["incident"])
@@ -87,7 +87,7 @@ func steal() -> void:
 	var names: Array = []
 	for p: Person in seen:
 		names.append(p.record.name)
-	main.hud.toast("\"Thief!\" %s saw you. People turn to look." % ", ".join(names), 5.0)
+	main.hud.toast(Content.say("theft.seen", {"names": ", ".join(names)}), 5.0)
 
 
 ## The victim demands payment for what was taken.
@@ -104,4 +104,4 @@ func _confront(victim: Person, incident: String) -> void:
 			dialogue.open(victim.record.name, lines["paid"], [])})
 	dialogue.open(victim.record.name, String(lines["confront"]).replace("{price}", price), options,
 		String(lines["confront_refuse"]) + "   [E]",
-		func() -> void: main.hud.toast("%s shouts after you: %s" % [victim.record.name, lines["refused"]], 4.0))
+		func() -> void: main.hud.toast(Content.say("theft.shout_after", {"who": victim.record.name, "line": lines["refused"]}), 4.0))

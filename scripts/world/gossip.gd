@@ -39,7 +39,7 @@ func at_counter(customer: Character) -> void:
 	var chance := float(Content.society["gossip"]["shop_chance"])
 	for id: String in town.npcs:
 		var c: Character = town.npcs[id].record
-		if c.workplace == "bakery" and town.activity_of(id) == "work":
+		if c.workplace == Content.place_for("bakery") and town.activity_of(id) == "work":
 			Memory.share(c, customer, chance)
 
 
@@ -52,9 +52,9 @@ func at_door(caller: Person, host_id: String) -> void:
 		var other: Person = town.npcs[id]
 		if other == caller or other.is_travelling():
 			continue
-		var act: Dictionary = town.doing.get(id, {})
-		var waiting: bool = act.get("do", "") == "call" and act.get("place", "") == host_id
-		if waiting or (id == host_id and town.is_receiving(id)):
+		var act := town.activity(id)
+		var waiting: bool = act.do == "call" and act.place == host_id
+		if waiting or (id == host_id and town.receptions.is_receiving(id)):
 			Memory.share(caller.record, other.record, chance)
 			Memory.share(other.record, caller.record, chance)
 
@@ -65,7 +65,7 @@ func at_opening(host_id: String) -> void:
 	if host == null:
 		return
 	var chance := float(Content.society["morning_calls"]["door_chance"])
-	for p in town.routines.waiting_at(host_id):
+	for p in town.receptions.waiting_at(host_id):
 		if not p.is_travelling():
 			Memory.share(p.record, host, chance)
 			Memory.share(host, p.record, chance)
@@ -83,17 +83,39 @@ func in_street() -> void:
 				if is_instance_valid(chat[who]):
 					chat[who].chatting_with = null
 	_chats = _chats.filter(func(chat: Dictionary) -> bool: return now < float(chat["until"]) and is_instance_valid(chat["a"]) and is_instance_valid(chat["b"]))
-	# Start new ones.
+	# Start new ones. Only people in the same or a neighbouring grid square
+	# (each as wide as the street range) can be close enough, so the rest are
+	# not even compared. The order of the checks is the same as checking every
+	# pair, so the random numbers fall the same way.
 	var reach := float(cfg["street_range"])
 	var npcs := town.npcs
 	var ids: Array = npcs.keys()
+	var eligible: Array[bool] = []
+	var squares := {}
 	for i in ids.size():
-		var a: Person = npcs[ids[i]]
-		if not _can_chat(a):
+		var person: Person = npcs[ids[i]]
+		var ok := _can_chat(person)
+		eligible.append(ok)
+		if ok:
+			var square := _square_of(person.position, reach)
+			if not squares.has(square):
+				squares[square] = []
+			squares[square].append(i)
+	for i in ids.size():
+		if not eligible[i]:
 			continue
-		for j in range(i + 1, ids.size()):
+		var a: Person = npcs[ids[i]]
+		var square_a := _square_of(a.position, reach)
+		var near: Array = []
+		for dx in range(-1, 2):
+			for dy in range(-1, 2):
+				near.append_array(squares.get(square_a + Vector2i(dx, dy), []))
+		near.sort()
+		for j: int in near:
+			if j <= i or not eligible[j]:
+				continue
 			var b: Person = npcs[ids[j]]
-			if not _can_chat(b) or a.position.distance_to(b.position) > reach:
+			if a.position.distance_to(b.position) > reach:
 				continue
 			var pair := "%s|%s" % [ids[i], ids[j]]
 			if now - float(_last_chat.get(pair, -100000.0)) < float(cfg["street_cooldown_minutes"]):
@@ -105,11 +127,17 @@ func in_street() -> void:
 			_chats.append({"a": a, "b": b, "until": now + randf_range(float(length[0]), float(length[1]))})
 			a.chatting_with = b
 			b.chatting_with = a
+			eligible[i] = false
+			eligible[j] = false
 			chats_started += 1
 			var share := float(cfg["chat_share_chance"])
 			Memory.share(a.record, b.record, share)
 			Memory.share(b.record, a.record, share)
 			break
+
+
+func _square_of(pos: Vector2, size: float) -> Vector2i:
+	return Vector2i(floori(pos.x / size), floori(pos.y / size))
 
 
 ## People stop to talk only when they are out in the street with nothing
@@ -118,10 +146,4 @@ func in_street() -> void:
 func _can_chat(p: Person) -> bool:
 	if p.inside != "" or p.chatting_with != null or town.bread.queue.has(p):
 		return false
-	var act: Dictionary = town.doing.get(p.record.id, {})
-	match act.get("do", ""):
-		"work":
-			return not act.get("hired", false)
-		"receive", "call":
-			return false  # callers talk at the door instead (at_door)
-	return true
+	return town.routines.allows_chat(town.activity(p.record.id))

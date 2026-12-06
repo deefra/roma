@@ -16,6 +16,8 @@
 		"label_color": "#5a4a30",
 		"pool": [900, 600]
 	},
+	"_roles": "Which place or building plays each part in the game's rules, so the code never names one: public_square (where crowds gather, protesters go, news is heard), senate_house (the building where the Senate sits), bakery (the building where bread is baked).",
+	"roles": { "public_square": "forum", "senate_house": "curia", "bakery": "bakery" },
 	"places": [
 		{ "id": "forum", "center": [900, 610], "radius": 150 }
 	],

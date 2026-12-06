@@ -17,22 +17,34 @@ var record: Character
 var is_player := false
 var is_attendant := false
 ## Shows a red "!" above their head.
-var angry := false
+var angry := false:
+	set(value):
+		angry = value
+		queue_redraw()
 ## Offering the player work (a merchant at his post, or the man minding it): a small crate above their head.
-var offering_work := false
+var offering_work := false:
+	set(value):
+		offering_work = value
+		queue_redraw()
 ## The player has promised them something that is still to be done: a gold ring above their head.
-var promised := false
+var promised := false:
+	set(value):
+		promised = value
+		queue_redraw()
 ## Calling out to the player for a favour: shows a gold "?" above their head.
-var asking := false
+var asking := false:
+	set(value):
+		asking = value
+		queue_redraw()
 ## The retinue escorting this person (nobles only).
 var attendants: Array[Person] = []
 ## For attendants: the person they walk beside, and where.
-var follow: Person = null
-var follow_offset := Vector2.ZERO
+var _follow: Person = null
+var _follow_offset := Vector2.ZERO
 ## For followers who can be shaken off (angry citizens): their own walking
 ## speed, and how far behind they give up. 0 = keep up at any distance.
-var follow_speed := 0.0
-var follow_lose_distance := 0.0
+var _follow_speed := 0.0
+var _follow_lose_distance := 0.0
 
 var map: CityMap = null
 var speed := 30.0
@@ -42,7 +54,10 @@ var inside := ""
 var info_text := ""
 ## Someone they have stopped in the street to talk to (set by TownLife).
 ## While talking they stand still and show a speech bubble.
-var chatting_with: Person = null
+var chatting_with: Person = null:
+	set(value):
+		chatting_with = value
+		queue_redraw()
 ## Carrying a load (porters and labourers at work): shown as a crate.
 var carrying := false:
 	set(value):
@@ -63,6 +78,10 @@ var _path := PackedVector2Array()
 var _path_index := 0
 var _on_arrive := Callable()
 var _show_name := false
+## What the last drawing showed that can change without anyone telling us: the
+## starving bowl, and the info line. Used to redraw only when it changes.
+var _drawn_starving := false
+var _drawn_info := false
 
 
 func setup(who: Character, pos: Vector2, city: CityMap, wander: float = 0.0) -> void:
@@ -107,26 +126,59 @@ func come_out() -> void:
 	visible = true
 
 
+## Walks beside `target` at `offset` from it. speed_ (0 = a little faster than
+## the target) and lose_distance (0 = keep up at any distance, else give up
+## when left that far behind) are for followers who can be shaken off.
+## Who this person is walking beside, or null. Set only through
+## start_following and stop_following.
+func following() -> Person:
+	return _follow
+
+
+func start_following(target: Person, offset: Vector2, speed_: float = 0.0, lose_distance: float = 0.0) -> void:
+	_follow = target
+	_follow_offset = offset
+	_follow_speed = speed_
+	_follow_lose_distance = lose_distance
+
+
+## Stops following anyone, and forgets how they followed.
+func stop_following() -> void:
+	_follow = null
+	_follow_speed = 0.0
+	_follow_lose_distance = 0.0
+
+
 func set_show_name(v: bool) -> void:
 	if _show_name != v:
 		_show_name = v
 		queue_redraw()
 
 
-## Moves this person for one frame.
+## Moves this person for one frame. Moving needs no redraw: the picture is the
+## same, only the node's position changes. It is redrawn when something about
+## it changes (the setters above), or when the starving bowl or the info line
+## should appear or go.
 func step(delta: float) -> void:
+	_redraw_if_changed()
 	if is_player and not auto_driven:
 		return
 	if chatting_with != null:
-		queue_redraw()
 		return
-	if follow != null:
+	if _follow != null:
 		_step_follow(delta)
 	elif is_travelling():
 		_step_travel(delta)
 	elif _wander_radius > 0.0:
 		_step_wander(delta)
-	queue_redraw()
+
+
+func _redraw_if_changed() -> void:
+	var starving := record.id != "" and not is_player and record.hunger >= float(Content.economy["unrest"]["hungry_at"])
+	if starving != _drawn_starving or show_info or _drawn_info:
+		_drawn_starving = starving
+		_drawn_info = show_info
+		queue_redraw()
 
 
 func _step_travel(delta: float) -> void:
@@ -168,18 +220,18 @@ func _step_wander(delta: float) -> void:
 
 
 func _step_follow(delta: float) -> void:
-	if not is_instance_valid(follow):
-		follow = null
+	if not is_instance_valid(_follow):
+		_follow = null
 		return
-	visible = follow.visible
-	var goal := follow.position + follow_offset
+	visible = _follow.visible
+	var goal := _follow.position + _follow_offset
 	var to_goal := goal - position
-	if follow_lose_distance > 0.0 and to_goal.length() > follow_lose_distance:
-		follow = null  # left behind
+	if _follow_lose_distance > 0.0 and to_goal.length() > _follow_lose_distance:
+		_follow = null  # left behind
 		anchor_here(_wander_radius)
 		return
-	var spd := follow_speed if follow_speed > 0.0 else maxf(follow.speed, 30.0) * 1.3
-	if follow_lose_distance <= 0.0 and to_goal.length() > 200.0:
+	var spd := _follow_speed if _follow_speed > 0.0 else maxf(_follow.speed, 30.0) * 1.3
+	if _follow_lose_distance <= 0.0 and to_goal.length() > 200.0:
 		position = goal
 	elif to_goal.length() > 2.0:
 		position += to_goal.normalized() * minf(spd * delta, to_goal.length())

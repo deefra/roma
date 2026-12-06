@@ -10,9 +10,9 @@ static func why_cannot_propose(state: GameState) -> String:
 	var rules: Dictionary = Content.laws["rules"]
 	var min_standing := int(rules["min_standing"])
 	if state.player.standing < min_standing:
-		return "Only senators (Standing %d+) may speak in the Senate. Win patrons to climb higher." % min_standing
+		return Content.say("senate.only_senators", {"standing": min_standing})
 	if state.law_cooldown_days > 0:
-		return "The Senate has only just debated a measure. Wait %d more day(s)." % state.law_cooldown_days
+		return Content.say("senate.cooldown", {"days": state.law_cooldown_days})
 	return ""
 
 
@@ -20,7 +20,7 @@ static func why_cannot_propose(state: GameState) -> String:
 static func enact(state: GameState, law: Dictionary) -> String:
 	var cost := int(law["cost"])
 	if state.player.money < cost:
-		return "You cannot afford to fund the %s." % law["name"]
+		return Content.say("senate.cannot_afford", {"law": law["name"]})
 	state.player.money -= cost
 
 	var fx: Dictionary = law["effects"]

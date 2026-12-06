@@ -37,10 +37,10 @@ func check(player_node: Person) -> void:
 	var today := state.clock.day_index()
 	var reach := float(Content.society["acquaintance"]["attend_range"]) * 1.5
 	for id: String in town.npcs:
-		if not town.takes_clients(id):
+		if not town.receptions.takes_clients(id):
 			continue
 		var host: Person = town.npcs[id]
-		var receiving := town.is_receiving(id) and host.inside == ""
+		var receiving := town.receptions.is_receiving(id) and host.inside == ""
 		if offers.has(id) and not receiving:
 			close_offer(id)
 		if receiving:

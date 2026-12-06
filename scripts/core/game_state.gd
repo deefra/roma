@@ -7,6 +7,9 @@ extends RefCounted
 
 ## Bump this when the save format changes in a way old saves can't handle.
 ## 2: money in asses. 3: vertical slice (schedules, bread market, memories).
+## Fields added since then (favours, acquaintance, employer trust...) all load
+## with a default when an older save lacks them, so the number has stayed 3.
+## Bump it only when an old save could not be read at all.
 const SAVE_VERSION := 3
 
 var clock: GameClock
@@ -36,6 +39,17 @@ var flags: Dictionary = {}
 ## Counts incidents (such as thefts) so each gets its own id.
 var incident_counter := 0
 
+## Worked-out answers kept so they need not be recomputed many times a frame.
+## None of this is saved; it is rebuilt when needed (see systems/patronage.gd).
+## Everyone who holds a morning reception, in a fixed order (null = not worked out yet).
+var great_men_cache: Array[Character] = []
+var great_men_known := false
+## When each great man's doors open and close, by "id:day" (see Patronage.reception_times).
+var reception_cache: Dictionary = {}
+## The game minute from which some open promise may be overdue; nothing needs
+## checking before then (see Favours.break_overdue).
+var next_promise_due := 0.0
+
 
 static func new_game(player_name: String, station_id: String) -> GameState:
 	var s := GameState.new()
@@ -55,6 +69,16 @@ func _add_missing_npcs() -> void:
 	for entry: Dictionary in Content.people:
 		if not npcs.has(entry["id"]):
 			npcs[entry["id"]] = Character.from_content(entry)
+
+
+## Removes flags that only mattered on one day (a client's good or bad word at
+## that day's reception, "word:good:<host>:<day>"), so the saved game does not
+## grow for ever. Run when a new day begins.
+func prune_flags() -> void:
+	var today := clock.day_index()
+	for key: String in flags.keys():
+		if key.begins_with("word:") and int(key.get_slice(":", key.count(":"))) < today:
+			flags.erase(key)
 
 
 func to_dict() -> Dictionary:

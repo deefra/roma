@@ -38,7 +38,12 @@ func day_index() -> int:
 
 
 func hour() -> int:
-	return int(fmod(minutes, MINUTES_PER_DAY) / 60.0)
+	return int(minute_of_day() / 60.0)
+
+
+## The minute of the current day, 0 (midnight) up to 1440.
+func minute_of_day() -> float:
+	return fmod(minutes, MINUTES_PER_DAY)
 
 
 ## Today's date, e.g. "12 Martius". (SIMPLIFIED, see calendar.json.)
