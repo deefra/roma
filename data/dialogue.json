@@ -66,7 +66,15 @@
 		}
 	},
 	"work": {
-		"stand_in": "\"{master} is out on business. I can take you on in his name, if you want a shift unloading crates.\""
+		"stand_in": "\"{master} is out on business. I can take you on in his name, if you want a shift unloading crates.\"",
+		"refused": "\"Not today. I need men I can count on, and you have not been that.\"",
+		"trust_high": "\"Ah, {name}! You have been a steady pair of hands. Shall we get to it?\"",
+		"trust_low": "\"I can use you today, but I'll be keeping an eye on you.\"",
+		"dropped": "The crate slips from your arms and splits open! Back to the post for another.",
+		"late": "You are slow with that one. They won't like it.",
+		"note_lost": " {n} crate(s) lost comes off your pay.",
+		"note_late": " You were late with {n}.",
+		"note_reliable": " A good day's work: he will remember it."
 	},
 	"rumors": {
 		"quiet": "\"All is quiet, thank the gods.\"",
@@ -89,7 +97,7 @@
 		"sold_out_today": "\"Sold out for today. Come back tomorrow, before dawn.\""
 	},
 	"patronage": {
-		"_note": "The patron-client link. {patron} is the great man's name, {gift} a sum of money.",
+		"_note": "The patron-client link. {patron} is the great man's name, {gift} a sum of money, {name} the player. known / noticed / client: how a great man greets someone he has come to know, and then his own client (society.json, acquaintance).",
 		"offer": "Offer yourself as his client",
 		"accept": "{patron} looks you over and nods. \"Very well. Come to my door in the mornings, and when I need you, I will call on you.\"",
 		"refuse_thief": "\"I have heard what you did at the bakery. I take no thieves into my house.\"",
@@ -98,7 +106,92 @@
 		"greet_no_gift": "You join the crowd at {patron}'s door and give him good morning. He nods to you in passing.",
 		"already_greeted": "You have already greeted him this morning.",
 		"reminder": "You are his client. Clients greet their patron at his door in the morning, between hours {from} and {to}.",
+		"known": "\"Ah, {name}. I have seen you at my door of late. Tell me, how are things in your part of the city?\"",
+		"noticed": "\"{name}! A familiar face, and a welcome one. You are always at my door in the morning, I notice.\"",
+		"client": "\"{name}, my friend! One of my own. Come, what news from your side of the city?\"",
 		"broken": "Word of your theft has reached {patron}. His door is closed to you now, and everyone knows it."
+	},
+	"patron_asks": {
+		"_note": "What a great man asks at his reception (society.json, patron_asks). {name} is the player, {patron} the great man. offer = what is said, accept = the choice, accepted = the answer, reminder = shown while the promise is open, done / failed = the message when it is kept or missed.",
+		"escort": {
+			"offer": "An attendant leans towards you. \"My master walks down to the Forum when he has received the last caller. He would be glad of your company, {name}.\"",
+			"accept": "Walk with {patron} to the Forum",
+			"accepted": "\"Good. Stay close, and we will set out when he has received the last of them.\"",
+			"reminder": "You have said you will walk with him to the Forum. He will set out when the last caller has gone.",
+			"done": "{patron} reaches the Forum and nods to you. \"A man like you at my side does me credit.\"",
+			"failed": "You fell behind, and {patron} walked on without you. He will not have forgotten it."
+		},
+		"summon": {
+			"offer": "\"{name},\" says {patron}, \"come to my door again tomorrow. I shall have need of you.\"",
+			"accept": "Promise to be at his door tomorrow",
+			"accepted": "\"Good. Do not disappoint me.\"",
+			"reminder": "You have promised to be at his door tomorrow morning.",
+			"done": "{patron} sees you at his door, as you promised, and gives you a nod.",
+			"failed": "You were not at {patron}'s door when he expected you."
+		}
+	},
+	"asks": {
+		"_note": "Favours asked of the player (society.json, favours). {who} is who asks, {name} the player, {amount} a sum of money, {victim} the person helped, {teller} who told the speaker. loaf / coins / hand: ask = what they say, give = the choice that does it now, done = what they say after, promise = the choice to do it by evening, promise_done = what they say then. favour / broken: what people say who remember the player helping, or breaking a promise (to_me = it was to them, told = they heard it from someone).",
+		"calls": "{who} calls out to you as you pass.",
+		"call_in": {
+			"_note": "Calling in a favour. {patron} is the great man the person is a client of, {client} the person, {name} the player.",
+			"silence": "Ask them to say nothing of what they saw",
+			"silence_done": "They look away. \"I have said nothing, and I will say nothing. We are even.\"",
+			"silence_refuse": "\"I'm sorry, but I owe you nothing, and I'll not lie for you.\"",
+			"speak": "Ask them to speak for you to {patron}",
+			"speak_done": "\"I'll put in a word for you the next time I stand at {patron}'s door. Count on it.\"",
+			"speak_refuse": "\"I'd rather not. I don't know you well enough to vouch for you.\"",
+			"word_good": "{client} speaks well of you to {patron}.",
+			"word_bad": "{client} speaks against you to {patron}."
+		},
+		"promise_status": {
+			"loaf": "You promised {who} a loaf, by evening.",
+			"escort": "You promised to walk {who} to the Forum.",
+			"summon": "You promised to be at {who}'s door tomorrow.",
+			"message": "You promised {who} to carry word to the {target}.",
+			"other": "You promised {who} a favour, by evening."
+		},
+		"no_loaf": "(You have no loaf with you.)",
+		"loaf": {
+			"ask": "\"{name}, spare me a loaf? There was none to be had, and I've not eaten since yesterday.\"",
+			"give": "Give him a loaf you carry",
+			"done": "They take the loaf with both hands. \"The gods bless you. I won't forget this.\"",
+			"promise": "Promise to bring one by evening",
+			"promise_done": "\"By evening, then. I'll be waiting.\""
+		},
+		"coins": {
+			"ask": "\"{name}, could you lend me {amount}? Just enough for a loaf. I'll pay you back when I can.\"",
+			"give": "Lend them {amount}",
+			"done": "\"You're kind. I'll pay you back, I swear it.\""
+		},
+		"hand": {
+			"ask": "\"{name}, lend me a hand for an hour? I'm behind with this load and the day is slipping away.\"",
+			"give": "Lend a hand for an hour",
+			"done": "You work beside them for an hour. \"Many thanks. One good turn deserves another.\""
+		},
+		"promised": {
+			"reminder": "They are waiting for the loaf you promised, by evening.",
+			"deliver": "Give them the loaf you promised",
+			"delivered": "\"You came! I'd begun to think you'd forgotten. Thank you.\""
+		},
+		"repaid_walkup": "{who} catches up with you and presses {amount} into your hand. \"As I promised. Thank you.\"",
+		"repaid": "\"Here, {amount}, as I said I would. Thank you again.\"",
+		"favour": {
+			"to_me": "\"I haven't forgotten what you did for me, {name}. I owe you one.\"",
+			"told": "\"{teller} told me you helped {victim}. Good to know there are decent people about.\"",
+			"told_unknown": "\"They say you help people who are in need. It is good to hear.\""
+		},
+		"broken": {
+			"to_me": "\"You said you would bring me bread. I waited. Don't promise what you won't do.\"",
+			"told": "\"{teller} says you broke your word to {victim}. Shameful.\"",
+			"told_unknown": "\"They say your promises are worth nothing.\""
+		},
+		"carry": {
+			"buy": "Buy a loaf to take away (%s)",
+			"full": "You can't carry any more loaves.",
+			"eat": "You eat a loaf you were carrying.",
+			"none": "You have no loaf to eat."
+		}
 	},
 	"theft": {
 		"_note": "What people say to the player when they remember a theft. {victim} is the name of whoever was robbed. victim = the person robbed; saw / heard / told = how they know of it.",

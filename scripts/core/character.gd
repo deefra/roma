@@ -55,6 +55,14 @@ var memories: Array[Dictionary] = []
 var patron := ""
 ## The day the player last greeted their patron (salutatio). -1 = never.
 var last_salutatio_day := -1
+## How well each great man knows this person (the player's, in practice), by his id:
+## {"know": number, "last_day": last day it rose, "attended_day": last day the person attended his reception}.
+## See systems/patronage.gd and society.json, acquaintance.
+var acquaintance: Dictionary = {}
+## How much each employer trusts the player (id -> 0 to 100). See systems/employment.gd.
+var trust: Dictionary = {}
+## What the player has done at work, by employer: id -> {"staged": times he staged a robbery}.
+var work_record: Dictionary = {}
 
 ## Placeholder appearance: tunic colour and an optional stripe colour ("" for none).
 var tunic := "#8b6b4a"
@@ -123,8 +131,8 @@ func to_dict() -> Dictionary:
 		"hunger": hunger, "loaves": loaves,
 		"home": home, "job": job, "workplace": workplace, "schedule": schedule, "shops": shops, "habit": habit,
 		"memories": memories.duplicate(true),
-		"patron": patron, "last_salutatio_day": last_salutatio_day,
-		"tunic": tunic, "stripe": stripe,
+		"patron": patron, "last_salutatio_day": last_salutatio_day, "acquaintance": acquaintance.duplicate(true),
+		"trust": trust.duplicate(true), "work_record": work_record.duplicate(true), "tunic": tunic, "stripe": stripe,
 	}
 
 
@@ -156,6 +164,21 @@ static func from_dict(d: Dictionary) -> Character:
 			c.memories.append(Memory.from_save(m))
 	c.patron = str(d.get("patron", ""))
 	c.last_salutatio_day = int(d.get("last_salutatio_day", -1))
+	var known: Variant = d.get("acquaintance", {})
+	if typeof(known) == TYPE_DICTIONARY:
+		for host: String in known:
+			var e: Variant = known[host]
+			if typeof(e) == TYPE_DICTIONARY:
+				c.acquaintance[host] = {"know": float(e.get("know", 0.0)), "last_day": int(e.get("last_day", -1)), "attended_day": int(e.get("attended_day", -1))}
+	var trusted: Variant = d.get("trust", {})
+	if typeof(trusted) == TYPE_DICTIONARY:
+		for employer: String in trusted:
+			c.trust[employer] = float(trusted[employer])
+	var record: Variant = d.get("work_record", {})
+	if typeof(record) == TYPE_DICTIONARY:
+		for employer: String in record:
+			if typeof(record[employer]) == TYPE_DICTIONARY:
+				c.work_record[employer] = {"staged": int(record[employer].get("staged", 0))}
 	c.tunic = str(d.get("tunic", "#8b6b4a"))
 	c.stripe = str(d.get("stripe", ""))
 	return c

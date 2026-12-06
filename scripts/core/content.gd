@@ -28,6 +28,8 @@ var people: Array = []
 var crowds: Dictionary = {}
 var map: Dictionary = {}
 var economy: Dictionary = {}
+## What can happen while the player carries crates by hand (work_events.json).
+var work_events: Dictionary = {}
 var laws: Dictionary = {}
 var dialogue: Dictionary = {}
 ## Witnesses, opinions, gossip and patronage (society.json).
@@ -53,6 +55,7 @@ func load_all() -> void:
 	map = _load_file("map.json")
 	crowds = _load_file("crowds.json")
 	economy = _load_file("economy.json")
+	work_events = _load_file("work_events.json")
 	laws = _load_file("laws.json")
 	dialogue = _load_file("dialogue.json")
 	society = _load_file("society.json")
@@ -73,6 +76,7 @@ func load_all() -> void:
 		jobs = jobs_file["jobs"]
 		schedules = schedules_file["schedules"]
 		_validate_all()
+		_validate_work_events()
 
 	for e in errors:
 		push_error("[Content] " + e)
@@ -201,7 +205,7 @@ func _validate_all() -> void:
 	var station_ids := _check_list("stations.json", "stations", stations, {
 		"id": "string", "name": "string", "difficulty": "string", "order": "string",
 		"census_class": "string", "standing": "int", "money": "int", "tunic": "color",
-		"stripe": "color_or_empty", "spawn": "pair", "description": "string"})
+		"stripe": "color_or_empty", "spawn": "pair", "description": "string", "playable?": "bool"})
 	if station_ids.is_empty():
 		_fail("stations.json", "there must be at least one station")
 	for i in stations.size():
@@ -336,7 +340,7 @@ func _validate_all() -> void:
 	# economy.json
 	if _check_file("economy.json", economy, {
 			"bread": "dict", "work": "dict", "survival": "dict",
-			"charity": "dict", "unrest": "dict"}):
+			"charity": "dict", "unrest": "dict", "employer_trust": "dict"}):
 		_check("economy.json, bread", economy["bread"], {
 			"normal_price": "int", "min_price": "int", "max_price": "int",
 			"loaves_per_person_per_day": "number", "supply_ratio": "number", "supply_variation": "number",
@@ -359,7 +363,8 @@ func _validate_all() -> void:
 					last_hour = h
 			if bread_cfg["deliveries"].is_empty():
 				_fail("economy.json, bread", "deliveries needs at least one delivery")
-		_check("economy.json, work", economy["work"], {"pay": "pair", "hours": "number", "hunger_cost": "number", "max_standing": "int"})
+		_check("economy.json, work", economy["work"], {"pay": "pair", "hours": "number", "hunger_cost": "number", "max_standing": "int", "job": "string", "auto_speed": "number", "wind_down_minutes": "number", "crates_per_shift": "int", "deliver_radius": "number", "post_radius": "number", "crate_minutes": "number", "drop_chance_per_second": "number", "lost_crate_pay": "int"})
+		_check("economy.json, employer_trust", economy["employer_trust"], {"start": "number", "max": "number", "recover_per_day": "number", "reliable_gain": "number", "lost_crate_loss": "number", "late_loss": "number", "give_up_loss": "number", "always_hire_at": "number", "refuse_below": "number", "min_chance": "number", "high_at": "number", "low_at": "number"})
 		_check("economy.json, survival", economy["survival"], {
 			"start_hunger": "number", "days_from_full_to_starving": "number", "collapse_money_lost": "int",
 			"collapse_hours_lost": "number", "hunger_after_collapse": "number"})
@@ -385,7 +390,14 @@ func _validate_all() -> void:
 					"job_while_in_force?": "dict", "indifferent_roles?": "array"})
 
 	# society.json
-	if _check_file("society.json", society, {"witness": "dict", "opinion": "dict", "events": "dict", "reactions": "dict", "gossip": "dict", "routine": "dict", "protest": "dict", "memory_days": "int", "patronage": "dict", "morning_calls": "dict"}):
+	if _check_file("society.json", society, {"witness": "dict", "opinion": "dict", "events": "dict", "reactions": "dict", "gossip": "dict", "routine": "dict", "protest": "dict", "memory_days": "int", "patronage": "dict", "acquaintance": "dict", "favours": "dict", "call_in": "dict", "patron_asks": "dict", "morning_calls": "dict"}):
+		_check("society.json, patron_asks", society["patron_asks"], {"escort_chance": "number", "summon_chance": "number", "escort_range": "number", "escort_slack_minutes": "number", "escort_due_minutes": "number", "escort_gain": "number", "summon_gain": "number"})
+		_check("society.json, call_in", society["call_in"], {"opinion_bar": "number", "strong_word_gain": "number", "good_word_gain": "number", "bad_word_drop": "number", "bad_news_drop": "number"})
+		_check("society.json, favours", society["favours"], {"max_per_day": "int", "check_every_minutes": "number", "ask_hours": "pair", "notice_range": "number",
+			"call_out_minutes": "number", "standing_gap": "number", "min_opinion": "number", "ask_chance": "number", "again_after_days": "int",
+			"never_roles": "array", "hand_jobs": "array", "hand_minutes": "number", "hand_hunger_cost": "number", "coin_amount": "int",
+			"repay_after_days": "pair", "promise_due_hour": "int", "player_max_loaves": "int"})
+		_check("society.json, acquaintance", society["acquaintance"], {"attend_range": "number", "attend_gain": "number", "known_at": "number", "noticed_at": "number", "max": "number", "fade_after_days": "int", "fade_per_day": "number"})
 		_check("society.json, witness", society["witness"], {"steal_distance": "number", "sight_range": "number", "hearing_range": "number"})
 		_check("society.json, opinion", society["opinion"], {"client_protection": "number"})
 		for kind: String in society["events"]:
@@ -421,8 +433,8 @@ func _validate_all() -> void:
 	# dialogue.json
 	if _check_file("dialogue.json", dialogue, {
 			"role_groups": "dict", "default_group": "string", "greetings": "dict",
-			"attendant_turns_away": "string", "beggar": "dict", "protest": "dict", "law_talk": "dict", "rumors": "dict", "bread_line": "dict", "patronage": "dict", "theft": "dict", "work": "dict"}):
-		_check("dialogue.json, work", dialogue["work"], {"stand_in": "string"})
+			"attendant_turns_away": "string", "beggar": "dict", "protest": "dict", "law_talk": "dict", "rumors": "dict", "bread_line": "dict", "patronage": "dict", "theft": "dict", "work": "dict", "asks": "dict", "patron_asks": "dict"}):
+		_check("dialogue.json, work", dialogue["work"], {"stand_in": "string", "refused": "string", "trust_high": "string", "trust_low": "string", "dropped": "string", "late": "string", "note_lost": "string", "note_late": "string", "note_reliable": "string"})
 		var tiers := {"2": "string", "1": "string", "0": "string", "-1": "string", "-2": "string"}
 		for group: String in dialogue["greetings"]:
 			if not group.begins_with("_"):
@@ -440,13 +452,54 @@ func _validate_all() -> void:
 			line_lines[k] = "string"
 		_check("dialogue.json, bread_line", dialogue["bread_line"], line_lines)
 		var patron_lines := {}
-		for k: String in ["offer", "accept", "refuse_thief", "greet", "greet_gift", "greet_no_gift", "already_greeted", "reminder", "broken"]:
+		for k: String in ["offer", "accept", "refuse_thief", "greet", "greet_gift", "greet_no_gift", "already_greeted", "reminder", "broken", "known", "noticed", "client"]:
 			patron_lines[k] = "string"
 		_check("dialogue.json, patronage", dialogue["patronage"], patron_lines)
+		_check("dialogue.json, asks", dialogue["asks"], {"calls": "string", "loaf": "dict", "coins": "dict", "hand": "dict", "promised": "dict", "repaid": "string", "repaid_walkup": "string", "favour": "dict", "broken": "dict", "no_loaf": "string", "carry": "dict", "promise_status": "dict", "call_in": "dict"})
+		for kind: String in ["loaf", "coins", "hand"]:
+			_check("dialogue.json, asks, %s" % kind, dialogue["asks"][kind], {"ask": "string", "give": "string", "done": "string", "promise?": "string", "promise_done?": "string"})
+		_check("dialogue.json, asks, promised", dialogue["asks"]["promised"], {"reminder": "string", "deliver": "string", "delivered": "string"})
+		_check("dialogue.json, asks, favour", dialogue["asks"]["favour"], {"to_me": "string", "told": "string", "told_unknown": "string"})
+		_check("dialogue.json, asks, broken", dialogue["asks"]["broken"], {"to_me": "string", "told": "string", "told_unknown": "string"})
+		_check("dialogue.json, asks, call_in", dialogue["asks"]["call_in"], {"silence": "string", "silence_done": "string", "silence_refuse": "string", "speak": "string", "speak_done": "string", "speak_refuse": "string", "word_good": "string", "word_bad": "string"})
+		var patron_ask_lines := {"offer": "string", "accept": "string", "accepted": "string", "reminder": "string", "done": "string", "failed": "string"}
+		for kind: String in ["escort", "summon"]:
+			_check("dialogue.json, patron_asks, %s" % kind, dialogue["patron_asks"][kind], patron_ask_lines)
+		_check("dialogue.json, asks, carry", dialogue["asks"]["carry"], {"buy": "string", "full": "string", "eat": "string", "none": "string"})
 		var theft_lines := {}
 		for k: String in ["confront", "confront_pay", "confront_refuse", "paid", "refused", "refuse_trade", "refuse_trade_master", "victim", "saw", "heard", "told", "told_unknown"]:
 			theft_lines[k] = "string"
 		_check("dialogue.json, theft", dialogue["theft"], theft_lines)
+
+
+## work_events.json: every event has its choices, effects the game knows and a
+## default that exists.
+func _validate_work_events() -> void:
+	var file := "work_events.json"
+	if not _check_file(file, work_events, {"chance_per_crate": "number", "max_per_shift": "int", "staged": "dict", "message": "dict", "rumour_lines": "dict", "events": "dict"}):
+		return
+	_check(file + ", staged", work_events["staged"], {"trust_loss": "number", "repeat_extra": "number", "found_out_loss": "number"})
+	_check(file + ", message", work_events["message"], {"minutes": "number", "acquaintance_gain": "number"})
+	_check(file + ", rumour_lines", work_events["rumour_lines"], {"client": "string", "quiet": "string"})
+	var effects := ["money", "trust", "lose_crate", "staged", "popularity", "loaf", "message", "rumour"]
+	for id: String in work_events["events"]:
+		var where := file + ", event \"%s\"" % id
+		var ev: Dictionary = work_events["events"][id]
+		if not _check(where, ev, {"when": "string", "needs?": "string", "weight": "number", "title": "string", "text": "string", "leave": "string", "default": "int", "choices": "array"}):
+			continue
+		if not ["carrying", "delivery"].has(ev["when"]):
+			_fail(where, "when must be \"carrying\" or \"delivery\"")
+		if int(ev["default"]) < 0 or int(ev["default"]) >= ev["choices"].size():
+			_fail(where, "default must be the number of one of the choices")
+		for choice: Variant in ev["choices"]:
+			if not _check(where + ", a choice", choice, {"label": "string", "outcomes": "array"}):
+				continue
+			for outcome: Variant in choice["outcomes"]:
+				if not _check(where + ", an outcome", outcome, {"chance?": "number", "do": "array", "result": "string"}):
+					continue
+				for effect: Variant in outcome["do"]:
+					if typeof(effect) != TYPE_DICTIONARY or effect.size() != 1 or not effects.has(effect.keys()[0]):
+						_fail(where, "each effect must be one of: " + ", ".join(effects))
 
 
 func _check_file(file: String, data: Dictionary, schema: Dictionary) -> bool:

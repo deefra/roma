@@ -13,7 +13,17 @@
 	"events": {
 		"_note": "Each kind of thing people can remember about someone, and how much one memory of it changes their opinion of the player. By how they know: to_me (it was done to them), saw, heard (heard the shouting), told (gossip). if_paid is added once the player has paid for it. never_above caps one memory's effect (0 = it can never make them like you). from_law_data: the weight comes from the law's reputation in laws.json instead. A kind missing here has no effect on opinion.",
 		"theft": { "to_me": -60, "saw": -40, "heard": -30, "told": -20, "if_paid": 30, "never_above": 0 },
-		"law": { "from_law_data": true }
+		"law": { "from_law_data": true },
+		"favour": { "to_me": 40, "saw": 15, "heard": 10, "told": 12 },
+		"promise": { "to_me": 0 },
+		"fraud": {
+		"saw": -20,
+		"heard": -15,
+		"told": -15,
+		"to_me": -50,
+		"never_above": 0
+	},
+	"broken_promise": { "to_me": -45, "saw": -20, "heard": -10, "told": -15, "never_above": 0 }
 	},
 	"reactions": {
 		"_note": "At or below refuse_trade_at, sellers won't trade with the player. Opinion also lowers the usual standing-based greeting by one step at tier_down_one_at and two steps at tier_down_two_at, and raises it one step at tier_up_one_at (a law people liked).",
@@ -67,6 +77,56 @@
 		"gift_chance": 0.5,
 		"gift": [2, 4],
 		"break_standing_loss": 10
+	},
+	"favours": {
+		"_note": "Favours asked of the player (GAME_DESIGN.md 8.2 part 1). Every check_every_minutes (game time), if fewer than max_per_day asks have been made today and nobody is calling out now, a named free person who is within notice_range of the player, between ask_hours, of about the player's standing (standing_gap), who doesn't think badly of him (min_opinion) and has a real need, may call out with ask_chance. Nobody is asked twice within again_after_days. never_roles never ask in the street. The need decides the favour: no bread to be had = a loaf; bread on the counter but no money = coin_amount asses (repaid after repay_after_days days, if they can); a busy worker in hand_jobs = a hand for hand_minutes (costing the player hand_hunger_cost hunger). A call stays open call_out_minutes, or until the player walks away. A promise ('by evening') is due at promise_due_hour; missing it makes it a broken promise. The player can carry at most player_max_loaves.",
+		"max_per_day": 2,
+		"check_every_minutes": 10,
+		"ask_hours": [7, 18],
+		"notice_range": 70,
+		"call_out_minutes": 30,
+		"standing_gap": 15,
+		"min_opinion": 0,
+		"ask_chance": 0.5,
+		"again_after_days": 1,
+		"never_roles": ["noble"],
+		"hand_jobs": ["porter", "labourer", "day_labourer"],
+		"hand_minutes": 60,
+		"hand_hunger_cost": 4,
+		"coin_amount": 3,
+		"repay_after_days": [2, 4],
+		"promise_due_hour": 20,
+		"player_max_loaves": 3
+	},
+	"patron_asks": {
+		"_note": "What a great man asks of someone he knows by sight (at least a known face) and who is at least patronage.min_standing_gap below him, at his reception (GAME_DESIGN.md 8.2 part 1). He shows a gold '?' while the ask is open. Each day, for each great man: with escort_chance he asks the player to walk with him to the Forum when the reception is over; with summon_chance more, and only of his own clients, to be at his door again tomorrow. Accepted, it is a promise. The escort: the player has to stay within escort_range pixels of him on the walk (if he falls behind for more than escort_slack_minutes game minutes, or is not near when he gets there, the promise is broken); the promise runs out escort_due_minutes after the reception ends. The summons: the player must stand at his door while he receives the next morning. Kept, the great man owes the player a favour and knows him escort_gain / summon_gain better; missed, it is a broken promise, which spreads.",
+		"_verify": "The escort to the Forum is well attested (Commentariolum Petitionis 36). 'Be at my door tomorrow' is a game invention; the great man asking at all is SIMPLIFIED.",
+		"escort_chance": 0.5,
+		"summon_chance": 0.35,
+		"escort_range": 90,
+		"escort_slack_minutes": 6,
+		"escort_due_minutes": 150,
+		"escort_gain": 12,
+		"summon_gain": 6
+	},
+	"call_in": {
+		"_note": "Calling in favours, and what a great man hears at his reception (GAME_DESIGN.md 8.2 parts 1 and 3). The player can ask someone who owes him a favour (or who thinks well enough of him, opinion_bar or more) to keep quiet about a theft he knows of, or to speak for the player to his own patron. The first uses up one favour. At the next reception the person attends, a client of the great man who remembers a favour the player did him speaks well of the player (the great man knows him good_word_gain better, once per favour); one who was wronged (a broken promise to him, or a theft from him) speaks against him (bad_word_drop); one asked to 'speak for me' gives a strong good word (strong_word_gain). At most one good and one bad word at each reception. When a great man learns of a theft by the player, or a broken promise, he knows the player bad_news_drop less (once for each incident).",
+		"opinion_bar": 25,
+		"strong_word_gain": 20,
+		"good_word_gain": 8,
+		"bad_word_drop": 10,
+		"bad_news_drop": 12
+	},
+	"acquaintance": {
+		"_note": "How well each great man knows the player (GAME_DESIGN.md 8.2 part 3). Never shown as a number: it shows in how he greets. Standing within attend_range pixels of a great man while he receives callers raises it by attend_gain, once a day. At known_at he greets the player by name and his attendants let him through; at noticed_at the player may offer himself as his client. It cannot rise above max. If the player stays away more than fade_after_days days, it falls by fade_per_day each day until he forgets the face. Other ways to raise it (a good word, a service) come in later steps and use the same number.",
+		"_simplified": "The numbers and the whole idea of 'being noticed' are game inventions (no source says how a poor free man became a client; research/patronage.md section 9.4).",
+		"attend_range": 80,
+		"attend_gain": 4,
+		"known_at": 8,
+		"noticed_at": 24,
+		"max": 60,
+		"fade_after_days": 14,
+		"fade_per_day": 2
 	},
 	"morning_calls": {
 		"_note": "Townspeople calling on great men at their morning reception (GAME_DESIGN.md 8.2, research/patronage.md). Great men are those whose routine includes 'receive'. When a new game starts, clients are drawn at random from the possible callers: about client_share of them, every great man getting at least one, and only where the great man's standing is at least patronage.min_standing_gap higher. On any morning a client calls on his patron with client_call_chance; anyone else who could call does so with other_call_chance, at a great man picked at random. A caller sets out at call_hour, plus set_out_minutes (a random number in that range), and waits in a crowd in front of the shut door. The great man stays inside until his doors open (a random time within doors_open, in hours); he then receives for reception_minutes (a random number in that range) and goes back in. The crowd leaves together when the reception ends, each man within disperse_minutes; the steps of his routine before delay_until_hour move later to make room. People waiting at the same door pass on news with door_chance, and with the great man when the doors open.",

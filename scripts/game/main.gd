@@ -54,8 +54,14 @@ var time_speed := 1.0
 var _skip_until := -1.0
 var _skip_doing := ""
 var _skip_done := Callable()
+## 0 = jump through the time as fast as possible (resting, sleeping). Above 0 =
+## run the world this many times faster than normal, so what happens can be
+## watched (the player's work).
+var _skip_speed := 0.0
 ## The dev tools panel (` key), if dev_tools is on in settings.json.
 var dev_tools: DevTools = null
+## The arrow over where to go during a shift worked by hand.
+var work_marker: WorkMarker = null
 
 
 # ===========================================================================
@@ -80,6 +86,10 @@ func _ready() -> void:
 	camera.limit_bottom = int(size.y)
 	camera.position = size / 2.0
 	camera.make_current()
+	work_marker = WorkMarker.new()
+	work_marker.z_index = 50
+	work_marker.visible = false
+	add_child(work_marker)
 	if Content.settings.get("dev_tools", false):
 		dev_tools = DevTools.new(self)
 		$UI.add_child(dev_tools)
@@ -115,6 +125,8 @@ func _enter_world(new_state: GameState, positions: Dictionary) -> void:
 	refresh_crowds()
 	town = TownLife.new(state, city_map, npc_nodes, people_layer)
 	town.message.connect(func(text: String) -> void: hud.toast(text, 5.0))
+	town.work_event.connect(func(title: String, text: String, options: Array, leave_label: String, on_leave: Callable) -> void:
+		dialogue.open(title if title != "" else "On the road", text, options, leave_label, on_leave))
 
 	creator.visible = false
 	get_viewport().gui_release_focus()
@@ -134,13 +146,25 @@ func _clear_world() -> void:
 	player = null
 	nearby = null
 	_skip_until = -1.0
+	_skip_speed = 0.0
 	_skip_done = Callable()
 	if town != null:
 		town.close()
 	town = null
 
 
+## Shows the arrow over where the player is meant to go on a shift by hand.
+func _update_work_marker() -> void:
+	var spot: Variant = town.player_work.objective_spot() if town != null else null
+	work_marker.visible = spot != null
+	if spot != null:
+		work_marker.position = spot
+
+
 func _save_game() -> void:
+	if town.player_work.by_hand:
+		hud.toast("Finish the shift before saving, or give it up from the menu.", 4.0)
+		return
 	var positions := {"player": [player.position.x, player.position.y]}
 	for id: String in npc_nodes:
 		var p: Person = npc_nodes[id]
@@ -251,7 +275,7 @@ func _process(delta: float) -> void:
 	if state == null:
 		return
 	if is_skipping():
-		_continue_skip()
+		_continue_skip(delta)
 	elif not dialogue.is_open:
 		bakery.walk_in_line(delta)
 		_move_player(delta)
@@ -259,6 +283,7 @@ func _process(delta: float) -> void:
 		_check_collapse()
 		_update_nearby()
 	camera.position = player.position
+	_update_work_marker()
 	hud.set_status(_status_text())
 
 
@@ -282,8 +307,10 @@ func is_skipping() -> bool:
 
 ## Fast-forwards the world by `minutes` of game time: the player stays where
 ## they are (sleeping, working...) while everyone else carries on. `doing`
-## is shown on screen meanwhile; `done` runs when the time is up.
-func skip_time(minutes: float, doing: String, done: Callable = Callable()) -> void:
+## is shown on screen meanwhile; `done` runs when the time is up. With a
+## `speed` above 0 the time does not jump: the world runs that many times
+## faster than normal, so the player can watch.
+func skip_time(minutes: float, doing: String, done: Callable = Callable(), speed: float = 0.0) -> void:
 	if is_skipping() or minutes <= 0.0:
 		return
 	if dialogue.is_open:
@@ -291,6 +318,7 @@ func skip_time(minutes: float, doing: String, done: Callable = Callable()) -> vo
 	_skip_until = state.clock.minutes + minutes
 	_skip_doing = doing
 	_skip_done = done
+	_skip_speed = speed
 
 
 ## Fast-forwards to the next time the clock shows `hour` (0-23).
@@ -302,13 +330,18 @@ func skip_to_hour(hour: int, doing: String, done: Callable = Callable()) -> void
 	skip_time(minutes, doing, done)
 
 
-func _continue_skip() -> void:
+func _continue_skip(delta: float) -> void:
 	var minutes_per_second := GameClock.MINUTES_PER_DAY / float(Content.settings["day_length_seconds"])
-	for i in SKIP_STEPS_PER_FRAME:
+	if _skip_speed > 0.0:
 		var left := _skip_until - state.clock.minutes
-		if left <= 0.001:
-			break
-		_simulate(minf(SIM_STEP, left / minutes_per_second))
+		if left > 0.001:
+			_simulate(minf(delta * _skip_speed, left / minutes_per_second))
+	else:
+		for i in SKIP_STEPS_PER_FRAME:
+			var left := _skip_until - state.clock.minutes
+			if left <= 0.001:
+				break
+			_simulate(minf(SIM_STEP, left / minutes_per_second))
 	hud.set_prompt("%s...   %s, hour %d" % [_skip_doing, state.clock.date_text(), state.clock.hour()])
 	if state.clock.minutes < _skip_until - 0.001:
 		return
@@ -316,6 +349,7 @@ func _continue_skip() -> void:
 	if state.clock.minutes < _skip_until:
 		_pass_time(_skip_until - state.clock.minutes)
 	_skip_until = -1.0
+	_skip_speed = 0.0
 	var done := _skip_done
 	_skip_done = Callable()
 	if done.is_valid():
@@ -332,6 +366,7 @@ func _pass_time(game_minutes: float, real_delta: float = 0.0) -> void:
 	for i in new_days:
 		_start_new_day()
 	if town != null:
+		town.asks.paused = is_skipping()
 		town.update(real_delta, game_minutes)
 
 
@@ -361,10 +396,12 @@ func _move_player(delta: float) -> void:
 		dir.y -= 1.0
 	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
 		dir.y += 1.0
+	var running := dir != Vector2.ZERO and Input.is_key_pressed(KEY_SHIFT)
+	town.player_work.running = running
 	if dir == Vector2.ZERO:
 		return
 	var speed := float(Content.settings["player_walk_speed"])
-	if Input.is_key_pressed(KEY_SHIFT):
+	if running:
 		speed = float(Content.settings["player_run_speed"])
 	var step := dir.normalized() * speed * delta
 	# Try each direction separately so the player slides along walls.
@@ -414,19 +451,37 @@ func _update_nearby() -> void:
 	elif steal_note != "":
 		hud.set_prompt(steal_note.strip_edges())
 	else:
-		hud.set_prompt("WASD / arrows: move   Shift: run   E: talk   L: speak in the Senate (senators)   R: rest / sleep   I: show what people are doing   Esc: menu")
+		hud.set_prompt("WASD / arrows: move   Shift: run   E: talk   L: speak in the Senate (senators)   R: rest / sleep   F: eat a loaf you carry   I: show what people are doing   Esc: menu")
 
 
 func _status_text() -> String:
 	var c := state.player
 	var station := Content.find_station(c.station)
 	var station_name: String = station.get("name", "?")
-	return "%s  -  %s (%s)\n%s order, %s census class\nDay %d: %s, %s     Money: %s\nStanding: %d%s     Favour of the people: %d\nHunger: %d%%     Bread: %s a loaf (bakery: %s)     Unrest: %d" % [
+	var text := "%s  -  %s (%s)\n%s order, %s census class\nDay %d: %s, %s     Money: %s\nStanding: %d%s     Favour of the people: %d\nHunger: %d%%%s     Bread: %s a loaf (bakery: %s)     Unrest: %d" % [
 		c.name, station_name, StandingRules.rank_title(c.standing),
 		Content.social_name("orders", c.order), Content.social_name("census_classes", c.census_class),
 		state.clock.day_index() + 1, state.clock.date_text(), state.clock.part_of_day(), Money.text(c.money),
 		c.standing, _client_text(), c.popularity,
-		int(c.hunger), Money.text(state.bread_price), _bakery_text(), state.unrest]
+		int(c.hunger), "" if c.loaves == 0 else " (carrying %d loaves, F to eat)" % c.loaves, Money.text(state.bread_price), _bakery_text(), state.unrest]
+	if town != null and town.player_work.by_hand:
+		text += "
+" + town.player_work.objective_text()
+	for promise in Favours.open_promises(state):
+		var lines: Dictionary = Content.dialogue["asks"]["promise_status"]
+		text += "\n" + String(lines.get(promise["kind"], lines["other"])).replace("{who}", promise["who"]).replace("{target}", city_map.label_of(promise["target"]))
+	return text
+
+
+## Eats a loaf the player carries (F key).
+func eat_carried_loaf() -> void:
+	var lines: Dictionary = Content.dialogue["asks"]["carry"]
+	if state.player.loaves < 1:
+		hud.toast(lines["none"], 2.5)
+		return
+	state.player.loaves -= 1
+	Economy.eat_loaf(state.player)
+	hud.toast(lines["eat"], 2.5)
 
 
 func _client_text() -> String:
@@ -503,6 +558,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_T:
 			if not dialogue.is_open and bakery.can_steal():
 				bakery.steal()
+		KEY_F:
+			if not dialogue.is_open:
+				eat_carried_loaf()
 
 
 # ===========================================================================
@@ -520,6 +578,11 @@ func _open_game_menu() -> void:
 	if SaveSystem.has_save():
 		options.append({"label": "Load saved game", "call": _load_game})
 	options.append({"label": "Rest or sleep   [R]", "call": _open_rest_menu})
+	if town.player_work.by_hand:
+		options.append({"label": "Give up the shift (no pay)", "call": func() -> void:
+			dialogue.close()
+			town.player_work.abandon(player)
+			hud.toast("You give up the shift.", 3.0)})
 	if dev_tools != null:
 		options.append({"label": "Dev tools   [`]", "call": func() -> void:
 			dialogue.close()
@@ -550,6 +613,10 @@ func _return_to_creator() -> void:
 ## The rest menu (R key or Esc menu). The player has no home yet, so they
 ## rest wherever they are (SIMPLIFIED placeholder until housing exists).
 func _open_rest_menu() -> void:
+	if town.player_work.by_hand:
+		dialogue.close()
+		hud.toast("You are on shift. Finish it, or give it up from the menu.", 3.5)
+		return
 	dialogue.open("Rest", "Time passes quickly while you rest. People go about their day, and you still get hungry.", [
 		{"label": "Wait one hour", "call": func() -> void: skip_time(60.0, "Waiting")},
 		{"label": "Wait until midday (hour 12)", "call": func() -> void: skip_to_hour(12, "Waiting")},

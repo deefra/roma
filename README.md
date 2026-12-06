@@ -7,7 +7,7 @@ climb from poverty to the Senate, trade, scheme, or steal. The world supplies ru
 All people in the game are fictional, but the world aims to be historically accurate (money in asses, a pre-Julian
 calendar, patrons and clients, the legal orders and census classes). Uncertain facts are marked `VERIFY` in the data files.
 
-## Status: the vertical slice (prototype v0.3)
+## Status: an early prototype (the vertical slice, plus favours and work)
 
 This is an early prototype. Before building out each system, the project proves the core idea in one small district:
 a thin version of several systems working together.
@@ -20,8 +20,22 @@ a thin version of several systems working together.
 - **One political hook:** as a senator, push a grain law and watch what it does to the district: hunger, unrest,
   blame, and angry people at the Forum.
 
-There is not much for the player to do yet: the slice's job is to make the world feel alive first.
-Gameplay comes next.
+Since the slice, the game has been given more to do, first for one character:
+
+- **Only the Poor Citizen can be played for now.** The Patrician, Equestrian and Plebeian are listed on the opening
+  screen as "to be added".
+- **Favours:** people of your own standing call out to you (a gold "?") when they have a real need: a loaf, a few
+  coins, a hand at work. Press E to listen; walking on costs nothing. Promises you make are remembered, and a
+  broken promise spreads. Those you help owe you one, and you can call it in ("say nothing of this", "speak for me").
+- **From visitor to client:** a great man comes to know your face by your attending his morning reception,
+  by what his clients say of you, and by services such as walking him to the Forum. Only once he has noticed you
+  can you offer yourself as his client.
+- **Work worth doing:** carry crates for the merchant yourself, or let the hours pass. Doing it yourself brings road
+  events and chances to be asked for favours, and the merchant's trust in you (never shown, but you can read it
+  in how he treats you) rises and falls with how you work.
+
+The random events and favours are a first slice to get a feeling for the gameplay; they will be tuned and
+expanded later.
 
 Art is placeholder shapes for now; visual style comes after the core mechanics work.
 
@@ -35,20 +49,22 @@ Art is placeholder shapes for now; visual style comes after the core mechanics w
 4. Press **F5** (or the play button at the top right) to play.
 
 ## Controls
-- WASD / arrow keys: move (Shift to run)
+- WASD / arrow keys: move (Shift to run; running with a crate in your arms may drop it)
 - E: talk to the person nearest you (also closes a conversation)
 - L: speak in the Senate for a measure (only if your standing is 60 or higher)
 - T: grab a loaf from the bakery counter (only while the bakery is open; the prompt says how many people can see you)
 - I: show what everyone is doing, how hungry they are, and what they know about you
+- F: eat a loaf you are carrying (buy one "to take away" at the bread counter; you can give it to a hungry neighbour)
 - R: rest: wait an hour, wait until midday, or sleep until dawn. Time races by while the town carries on.
+  (Not while on a shift.)
 - Mouse wheel, or + and -: zoom in and out (0 for the normal view)
 - ` (the key left of 1): dev tools panel for playtesting (see below)
 - Esc: game menu with Save, Load and Start a new life (also closes a conversation). "Continue saved life" on the opening screen loads too.
   Function keys are deliberately not used: inside the Godot editor, F5 runs the project and F9 pauses it.
 
 ## What's in the slice
-- Character creator with four social stations (Patrician, Equestrian, Plebeian, Poor Citizen).
-  Each sets a legal order (patrician or plebeian) and a census class separately.
+- Character creator with four social stations (Patrician, Equestrian, Plebeian, Poor Citizen; only the last can be
+  played for now). Each sets a legal order (patrician or plebeian) and a census class separately.
 - A small Rome: Forum, Senate House, noble houses, tenements, bakery and market.
 - NPCs react differently depending on your standing compared to theirs:
   awe, respect, equals, dismissive, or ignored. Nobles' attendants (their retinue) push away people of low standing.
@@ -77,7 +93,26 @@ Art is placeholder shapes for now; visual style comes after the core mechanics w
 - Patron and client: join a great man's morning reception. Offer yourself as
   a client, greet your patron each morning (sometimes he gives a small gift). Being his client raises your
   standing and softens how lesser people judge you, until he hears you are a thief.
-- Work shifts for coin; beggars increase as bread gets expensive.
+- Work shifts for coin, in two ways. **By hand:** a crate is taken at the merchant's post and carried to a building he
+  names (a gold arrow shows where), and you go back for the next; eight crates make a shift, and you go back to the
+  post for your pay (paid in proportion if the hours run out). Running with a crate may drop it; a dropped crate comes
+  off your pay and costs you his trust, as does arriving late or giving up the shift (Esc menu). A full shift with
+  nothing lost or late earns it. A merchant who trusts you little offers work less often, or not at all that day;
+  trust comes back by itself over a few days. **Let the hours pass:** your character carries the crates by itself while
+  time runs faster, for the same pay, but nothing special happens and nobody asks you for anything. You cannot rest
+  or save in the middle of a shift by hand.
+- On the road with a crate things can happen: a ragged man offers you coin to hand over the crate and say you were
+  robbed (the merchant trusts you less, and if anyone sees it, word gets round), a desperate man grabs the crate, a
+  servant at a great house asks you to carry word to another great house, a cook gives you a tip, or you overhear
+  talk at a door. Closing the box means walking on. The events are in `data/work_events.json`.
+- Favours people ask of you: a loaf (buy one "to take away" at the counter; F eats one, E gives one), a loan of a few
+  coins (the borrower pays you back in person a few days later), or an hour's help at work. Someone who has walked
+  up to you to ask stays beside you; walk away fast and they give up. A gold ring over someone's head means you
+  promised them something. The status panel lists your open promises.
+- Great men and "knows you": how well each great man knows you is never shown as a number; it shows in his
+  greeting (a face in the crowd, a known face, noticed). A client is also asked things by his patron at his
+  reception: to walk with him to the Forum, or to be at his door tomorrow.
+- Beggars increase as bread gets expensive.
 - Laws: as a senator, speak for the Grain Monopoly Act (you profit, the bakery gets half the grain for 10 days, bread
   runs short and dear) or fund a Public Grain Dole (more grain, cheaper bread, people love you).
   People remember who pushed a law: the nobles and anyone at the Forum hear at once, and gossip carries it.
@@ -91,7 +126,8 @@ Art is placeholder shapes for now; visual style comes after the core mechanics w
 Press ` (left of 1), or pick "Dev tools" in the Esc menu. The panel does not stop time. It can:
 - speed time up (x1, x5, x20, x60) or skip ahead an hour, a day, or to a set hour; the town keeps living while it skips
 - jump to any building, the Forum, or any named person
-- change your money, hunger, standing and favour, or drop your patron
+- change your money, hunger, standing and favour, or drop your patron; make great men notice or forget you; carry 3 loaves; make the nearest person ask you for a favour
+- work: start a shift by hand, move the merchants' trust in you, make road events always happen, or show any one of them now (needs a shift by hand and a crate in your arms)
 - add a day's fresh bread to the counter, end law effects, calm unrest, allow a new law, feed everyone
 - make everyone buy bread, work, spend downtime at the Forum or go home, until you press Normal routines
 - show who knows what about you (and their opinion), make everyone forget, or make everyone hear of a theft
@@ -106,7 +142,8 @@ To hide it from real players, set `"dev_tools": false` in `data/settings.json`.
 - `scripts/core/`: loading and checking content, character records, game state, clock, saving
 - `scripts/systems/`: game rules (standing, bread market, survival, laws, memory and opinion)
 - `scripts/world/`: the map, the people on it, and `town_life.gd`, the district's daily life, with its parts:
-  routines, the bread counter, protests, witnesses and gossip
+  routines, the bread counter, protests, witnesses and gossip, favours asked of you, the patron's asks, and the
+  player's work shifts and road events
 - `scripts/ui/`: HUD, dialogue box, character creator
 - `scripts/game/main.gd`: connects everything; with its parts for conversations, the player at the bakery,
   protesters following the player, the Senate menu, and the dev tools

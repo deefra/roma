@@ -1,4 +1,5 @@
 {
+	"_playable": "playable: false means the station is shown on the opening screen as 'to be added' and cannot be chosen yet. Only the Poor Citizen is playable while the early game is deepened (owner, 2026-12-06).",
 	"_simplified": "Four presets over the two axes (order and census class) to keep character creation quick. See GAME_DESIGN.md 3.1.",
 	"_note": "Standing and money are gameplay numbers, not historical figures. Money is coin in hand, in asses, not total wealth. The poorer stations keep the prototype's balance (a poor citizen starts with about two shifts' pay); census-based wealth comes later.",
 	"_verify": "Tunic stripes: senators are usually described as wearing a broad purple stripe (latus clavus) and equestrians a narrow one (angustus clavus). The colours here are placeholders from the prototype.",
@@ -6,6 +7,7 @@
 	"stations": [
 		{
 			"id": "patrician",
+			"playable": false,
 			"name": "Patrician",
 			"difficulty": "Easy",
 			"order": "patrician",
@@ -19,6 +21,7 @@
 		},
 		{
 			"id": "equestrian",
+			"playable": false,
 			"name": "Equestrian",
 			"difficulty": "Moderate",
 			"order": "plebeian",
@@ -32,6 +35,7 @@
 		},
 		{
 			"id": "plebeian",
+			"playable": false,
 			"name": "Plebeian",
 			"difficulty": "Hard",
 			"order": "plebeian",

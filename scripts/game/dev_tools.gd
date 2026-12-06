@@ -100,7 +100,28 @@ func _ready() -> void:
 		["Standing -10", func() -> void: _player().standing = maxi(0, _player().standing - 10)],
 		["Favour +10", func() -> void: _player().popularity = mini(100, _player().popularity + 10)],
 		["Leave patron", func() -> void: _player().patron = ""],
+		["Great men notice you", func() -> void:
+			for g in Patronage.great_men(_main.state):
+				Patronage.add_acquaintance(_main.state, g.id, float(Content.society["acquaintance"]["noticed_at"]))],
+		["Great men forget you", func() -> void: _player().acquaintance.clear()],
+		["+3 loaves carried", func() -> void: _player().loaves += 3],
+		["Nearest asks: a loaf", _nearest_asks.bind("loaf")],
+		["Nearest asks: coins", _nearest_asks.bind("coins")],
+		["Nearest asks: a hand", _nearest_asks.bind("hand")],
 	])
+
+	_section(box, "Work (crates)")
+	var work_buttons: Array = [
+		["Shift by hand (first merchant)", _start_shift_by_hand],
+		["Employers' trust +20", _change_trust.bind(20.0)],
+		["Employers' trust -20", _change_trust.bind(-20.0)],
+		["Employers' trust to the start", func() -> void: _main.state.player.trust.clear()],
+		["Road events always (100%)", func() -> void: Content.work_events["chance_per_crate"] = 1.0],
+		["Road events normal", func() -> void: Content.work_events["chance_per_crate"] = 0.3],
+	]
+	for id: String in Content.work_events["events"]:
+		work_buttons.append(["Event now: " + String(id).replace("_", " "), _force_event.bind(id)])
+	_buttons(box, 2, work_buttons)
 
 	_section(box, "City")
 	_buttons(box, 2, [
@@ -204,6 +225,58 @@ func _go_to_person(id: String) -> void:
 		_main.hud.toast("%s is inside (%s)." % [p.record.name, p.inside], 3.0)
 	else:
 		_go_to_point(p.position + Vector2(0, 24))
+
+
+## Makes the nearest free named person call out for this kind of favour
+## ("loaf", "coins" or "hand"), whatever they actually need.
+## Starts a shift by hand with the first merchant and puts the player at his post.
+func _start_shift_by_hand() -> void:
+	var town: TownLife = _main.town
+	if town.player_work.active:
+		_main.hud.toast("A shift is already on.", 2.5)
+		return
+	for id: String in _main.npc_nodes:
+		var p: Person = _main.npc_nodes[id]
+		if p.record.role == "merchant":
+			_main.player.position = town.routines.work_spot(p.record)
+			_main.conversations.work_by_hand(p)
+			return
+
+
+func _change_trust(amount: float) -> void:
+	for c: Character in _main.state.npcs.values():
+		if c.role == "merchant":
+			Employment.add_trust(_main.state, c.id, amount)
+
+
+## Shows a road event now. It needs a shift by hand with a crate in your arms.
+func _force_event(id: String) -> void:
+	var work: PlayerWork = _main.town.player_work
+	if not work.by_hand or not _main.player.carrying:
+		_main.hud.toast("Start a shift by hand and pick up a crate first.", 3.0)
+		return
+	var dest := work.dest
+	if Content.work_events["events"][id].get("needs", "") == "great_house" and _main.town.work_events.master_of(dest) == null:
+		dest = Patronage.great_men(_main.state)[0].home  # as if the crate were bound for a great house
+	_main.town.work_events.fire(id, _main.player, dest, work.employer())
+
+
+func _nearest_asks(kind: String) -> void:
+	var best: Person = null
+	var best_d := INF
+	for id: String in _main.npc_nodes:
+		var p: Person = _main.npc_nodes[id]
+		var c := p.record
+		if c.status != "free" or c.role == "noble" or p.inside != "" or _main.town.asks.open.has(id):
+			continue
+		var d: float = _main.player.position.distance_to(p.position)
+		if d < best_d:
+			best_d = d
+			best = p
+	if best == null:
+		_main.hud.toast("Nobody is outside to ask.", 2.5)
+		return
+	_main.town.asks.start(best, kind)
 
 
 func _everyone_hears() -> void:

@@ -92,10 +92,21 @@ func setup(stations: Array, content_errors: PackedStringArray, can_continue: boo
 			text += "\n...and %d more (see the Output panel in Godot)." % (content_errors.size() - shown.size())
 		_message.text = text
 		return
+	# Stations not playable yet are listed but cannot be chosen.
 	_station_option.clear()
-	for s: Dictionary in _stations:
-		_station_option.add_item("%s  (%s)" % [s["name"], s["difficulty"]])
-	_on_station_selected(0)
+	var first_playable := -1
+	for i in _stations.size():
+		var s: Dictionary = _stations[i]
+		var playable: bool = s.get("playable", true)
+		_station_option.add_item("%s  (%s)%s" % [s["name"], s["difficulty"], "" if playable else "  -  to be added"])
+		_station_option.set_item_disabled(i, not playable)
+		if playable and first_playable < 0:
+			first_playable = i
+	if first_playable < 0:
+		_start_button.disabled = true
+		return
+	_station_option.select(first_playable)
+	_on_station_selected(first_playable)
 
 
 ## Shows this screen again after leaving a game.
@@ -125,7 +136,7 @@ func _on_start_pressed() -> void:
 	if player_name == "":
 		player_name = "Gaius"
 	var index := _station_option.selected
-	if index < 0 or index >= _stations.size():
+	if index < 0 or index >= _stations.size() or not _stations[index].get("playable", true):
 		return
 	_name_edit.release_focus()
 	start_requested.emit(player_name, _stations[index]["id"])

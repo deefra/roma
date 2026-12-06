@@ -28,12 +28,36 @@
 		"_queue_note": "The bakery serves a line, one customer every serve_minutes (game minutes). A customer at the front who does not buy within front_wait_minutes is passed over.",
 		"_keep_note": "When people shop, they buy until everyone they shop for has this many loaves."
 	},
+	"employer_trust": {
+		"start": 50,
+		"max": 100,
+		"recover_per_day": 4,
+		"reliable_gain": 5,
+		"lost_crate_loss": 12,
+		"late_loss": 6,
+		"give_up_loss": 6,
+		"always_hire_at": 40,
+		"refuse_below": 15,
+		"min_chance": 0.3,
+		"high_at": 75,
+		"low_at": 35,
+		"_note": "How much an employer trusts the player (GAME_DESIGN.md 8.3), 0 to 100, one number per employer, never shown. Only work done by hand changes it. Below start it recovers by itself, recover_per_day a day. At always_hire_at or more he always takes the player on; below refuse_below never (that day); between, the chance of being taken on rises from min_chance. high_at and low_at: how his greeting changes. A full shift with nothing lost or late adds reliable_gain."
+	},
 	"work": {
 		"pay": [5, 7],
 		"hours": 6,
 		"hunger_cost": 12,
 		"max_standing": 60,
-		"_note": "Hauling crates for the merchant: half a day's work at about 12 asses a day (Cicero, Pro Roscio Comoedo 28; see research/prices.md). People at or above max_standing are not offered this work."
+		"job": "day_labourer",
+		"auto_speed": 20,
+		"wind_down_minutes": 30,
+		"crates_per_shift": 8,
+		"deliver_radius": 30,
+		"post_radius": 50,
+		"crate_minutes": 30,
+		"drop_chance_per_second": 0.02,
+		"lost_crate_pay": 1,
+		"_note": "Hauling crates for the merchant: half a day's work at about 12 asses a day (Cicero, Pro Roscio Comoedo 28; see research/prices.md). People at or above max_standing are not offered this work. job: the job in jobs.json the player's character does while the work happens by itself (GAME_DESIGN.md 8.3). auto_speed: how many times faster than normal time runs meanwhile, so the walks can be watched. wind_down_minutes: no new load is picked up in the last minutes of the shift. By hand: crates_per_shift crates make a full shift (fewer if the hours run out, with the pay in proportion); deliver_radius and post_radius: how close counts as at the door or at the post. crate_minutes: a delivery later than this many game minutes after the crate was taken is late. drop_chance_per_second: the chance each second that a crate is dropped while the player runs (Shift) with it; lost_crate_pay: asses taken off the pay for each crate lost."
 	},
 	"survival": {
 		"start_hunger": 10,

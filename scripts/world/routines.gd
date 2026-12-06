@@ -24,6 +24,9 @@ func _init(t: TownLife) -> void:
 ## Starts this person's next routine step when its time comes, and keeps the
 ## current one going (work, protests, bread errands).
 func follow(p: Person) -> void:
+	# Someone who has walked up to the player to ask a favour waits on him.
+	if town.asks.is_busy(p.record.id):
+		return
 	var state := town.state
 	var steps := steps_today(p.record)
 	var starts := step_starts(p.record)
@@ -181,7 +184,7 @@ func start(p: Person, act: Dictionary) -> void:
 			p.travel_to(map.door_of(host.home) + Vector2(0, 40), func() -> void: _join_door_crowd(p, host.id))
 		"work":
 			var job: Dictionary = Content.jobs.get(c.job, {})
-			act["hired"] = act.get("forced", false) or randf() < float(job.get("hire_chance", 1.0))
+			act["hired"] = act.get("forced", false) or act.get("hired", false) or randf() < float(job.get("hire_chance", 1.0))
 			if not act["hired"]:
 				# No work today: hang about the Forum hoping for something.
 				p.travel_to(map.spot_at("forum"), func() -> void: p.anchor_here(50.0))
@@ -232,10 +235,20 @@ func _while_receiving(p: Person, act: Dictionary) -> void:
 				p.position = town.map.door_of(home)
 				p.anchor_here(3.0)
 				town.gossip.at_opening(p.record.id)
+				Patronage.hear_bad_news(town.state)
+				for caller in waiting_at(p.record.id):
+					if not caller.is_travelling():
+						town.client_at_reception(caller, p.record.id)
 		"over":
 			if act.get("doors", "") != "closed":
 				act["doors"] = "closed"
-				if p.inside != home:
+				if town.escorts.take_leaving(p.record.id):
+					# The player has promised to walk him down to the Forum.
+					var id := p.record.id
+					p.travel_to(town.map.spot_at("forum"), func() -> void:
+						p.anchor_here(50.0)
+						town.escorts.arrived(id))
+				elif p.inside != home:
 					p.travel_to(town.map.door_of(home), func() -> void: p.go_inside(home))
 
 
@@ -264,6 +277,8 @@ func _join_door_crowd(p: Person, host_id: String) -> void:
 	door_crowds[host_id] = crowd
 	p.travel_to(door_crowd_spot(host_id, crowd[p]), func() -> void: p.anchor_here(2.0))
 	town.gossip.at_door(p, host_id)
+	if Patronage.reception_phase(town.state, host_id) == "open":
+		town.client_at_reception(p, host_id)
 
 
 func _leave_door_crowd(p: Person, host_id: String) -> void:
@@ -286,11 +301,39 @@ func work_spot(c: Character) -> Vector2:
 	return town.map.spot_at(c.workplace, 18.0)
 
 
+## A man minding someone's business (people.json, stand_in) takes the owner's
+## post while the owner is away from it, and goes back to his own work when the
+## owner returns. Returns true while he is covering (or has just changed over),
+## so the rest of his work waits.
+func _cover_post(p: Person, act: Dictionary) -> bool:
+	var master: Character = town.state.npcs.get(Content.stands_in_for(p.record.id))
+	if master == null or not act.get("hired", false):
+		return false
+	var covering: bool = act.get("covering", false)
+	var away := town.owner_away(master.id)
+	if away and not covering:
+		act["covering"] = true
+		act["post"] = work_spot(master)
+		p.carrying = false
+		p.travel_to(act["post"], func() -> void: p.anchor_here(float(Content.jobs.get(master.job, {}).get("work_wander", 10.0))))
+		return true
+	if not away and covering:
+		act["covering"] = false
+		p.travel_to(work_spot(p.record), func() -> void: p.anchor_here(float(Content.jobs.get(p.record.job, {}).get("work_wander", 10.0))))
+		act["toggle_at"] = town.state.clock.minutes + 30.0
+		return true
+	if covering and not p.is_travelling() and not act.get("errand", false) and not town.bread.queue.has(p) 			and p.position.distance_to(act["post"]) > 40.0:
+		p.travel_to(act["post"], func() -> void: p.anchor_here(10.0))  # back to the post after an errand
+	return covering
+
+
 ## What work looks like, by the job's style (data/jobs.json):
 ## indoors - mostly inside the workplace, stepping out now and then;
 ## stall - behind a market stall, sometimes fetching goods from the store;
 ## carry - carrying loads to other buildings and walking back for more.
 func _while_working(p: Person, act: Dictionary) -> void:
+	if _cover_post(p, act):
+		return
 	if not act["hired"] or p.is_travelling() or town.bread.queue.has(p) or act.get("returning", false) and town.bread.return_to_oven(p, act):
 		return
 	var state := town.state
@@ -325,19 +368,29 @@ func _while_working(p: Person, act: Dictionary) -> void:
 			else:
 				act["toggle_at"] = now + randf_range(30.0, 90.0)
 		"carry":
-			var targets: Array = job["carry_to"]
-			if not act.get("away", false):
-				# Loaded up at the workplace: take it somewhere.
-				var dest: String = targets.pick_random()
-				p.carrying = true
-				act["away"] = true
-				p.travel_to(map.door_of(dest), func() -> void:
-					p.carrying = false
-					p.anchor_here(6.0)
-					act["toggle_at"] = state.clock.minutes + randf_range(3.0, 8.0))  # unloading
-			else:
-				# Delivered: walk back for the next load.
-				act["away"] = false
-				p.travel_to(work_spot(p.record), func() -> void:
-					p.anchor_here(wander)
-					act["toggle_at"] = state.clock.minutes + randf_range(5.0, 20.0))  # loading
+			carry_step(p, act, job, work_spot(p.record))
+
+
+## One step of carrying work: load up and take the load to one of the job's
+## destinations, then walk back to `post` for the next. Used by the town's
+## porters and labourers, and by the player's character when the work happens
+## by itself (world/player_work.gd).
+func carry_step(p: Person, act: Dictionary, job: Dictionary, post: Vector2) -> void:
+	var state := town.state
+	var map := town.map
+	var targets: Array = job["carry_to"]
+	if not act.get("away", false):
+		# Loaded up at the workplace: take it somewhere.
+		var dest: String = targets.pick_random()
+		p.carrying = true
+		act["away"] = true
+		p.travel_to(map.door_of(dest), func() -> void:
+			p.carrying = false
+			p.anchor_here(6.0)
+			act["toggle_at"] = state.clock.minutes + randf_range(3.0, 8.0))  # unloading
+	else:
+		# Delivered: walk back for the next load.
+		act["away"] = false
+		p.travel_to(post, func() -> void:
+			p.anchor_here(float(job.get("work_wander", 10.0)))
+			act["toggle_at"] = state.clock.minutes + randf_range(5.0, 20.0))  # loading

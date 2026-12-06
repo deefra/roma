@@ -7,6 +7,13 @@ extends RefCounted
 ##   {"incident": "theft_3", "event": "theft", "by": "player", "victim": "titus_baker",
 ##    "day": 4, "how": "saw" | "heard" | "told", "paid": false, "from": "who told them"}
 ## "saw" = saw it happen, "heard" = heard the shouting, "told" = heard it as gossip.
+## A favour the player did is remembered too (event "favour", "kind": "loaf" |
+## "coins" | "hand", "owed": true until called in, and for coins "loan" and
+## "repay_day"). A promise to do one is event "promise" with "due" (game minute);
+## kept it becomes a favour, missed it becomes "broken_promise" (systems/favours.gd).
+## A fraud on an employer (the staged robbery, world/work_events.gd) is event
+## "fraud": "victim" is the employer; he loses trust once he learns of it
+## ("counted": true afterwards).
 ## A law the player pushed is remembered the same way, with event "law" and
 ## "law": its id; its weight depends on the law and how it hits the person.
 ##
@@ -16,7 +23,7 @@ extends RefCounted
 
 ## The kinds of event the game creates memories of. Each must be described
 ## in society.json, events (checked when the game starts).
-const EVENT_KINDS: Array[String] = ["theft", "law"]
+const EVENT_KINDS: Array[String] = ["theft", "law", "favour", "promise", "broken_promise", "fraud"]
 
 
 ## Adds a memory unless this person already knows about that incident.
@@ -61,9 +68,12 @@ static func worst_theft_by(c: Character, actor: String) -> Dictionary:
 static func share(from: Character, to: Character, chance: float) -> int:
 	var passed := 0
 	for m in from.memories:
-		if knows_incident(to, m["incident"]) or randf() >= chance:
+		# A promise is between two people; it only spreads once it is kept or broken.
+		if m["event"] == "promise" or m.get("silenced", false) or knows_incident(to, m["incident"]) or randf() >= chance:
 			continue
 		var told := m.duplicate()
+		told.erase("silenced")
+		told.erase("spoken")
 		told["how"] = "told"
 		told["from"] = from.id
 		to.memories.append(told)
@@ -167,4 +177,17 @@ static func from_save(d: Dictionary) -> Dictionary:
 		m["from"] = str(d["from"])
 	if d.has("law"):
 		m["law"] = str(d["law"])
+	# Favours and promises (systems/favours.gd).
+	for key: String in ["kind", "target"]:
+		if d.has(key):
+			m[key] = str(d[key])
+	for key: String in ["due"]:
+		if d.has(key):
+			m[key] = float(d[key])
+	for key: String in ["loan", "repay_day"]:
+		if d.has(key):
+			m[key] = int(d[key])
+	for key: String in ["owed", "silenced", "spoken", "counted"]:
+		if d.has(key):
+			m[key] = bool(d[key])
 	return m

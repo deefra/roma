@@ -18,6 +18,12 @@ var is_player := false
 var is_attendant := false
 ## Shows a red "!" above their head.
 var angry := false
+## Offering the player work (a merchant at his post, or the man minding it): a small crate above their head.
+var offering_work := false
+## The player has promised them something that is still to be done: a gold ring above their head.
+var promised := false
+## Calling out to the player for a favour: shows a gold "?" above their head.
+var asking := false
 ## The retinue escorting this person (nobles only).
 var attendants: Array[Person] = []
 ## For attendants: the person they walk beside, and where.
@@ -38,7 +44,14 @@ var info_text := ""
 ## While talking they stand still and show a speech bubble.
 var chatting_with: Person = null
 ## Carrying a load (porters and labourers at work): shown as a crate.
-var carrying := false
+var carrying := false:
+	set(value):
+		if carrying != value:
+			carrying = value
+			queue_redraw()  # the player's figure is not redrawn every frame
+## The player's figure walking by itself while their work happens by itself
+## (world/player_work.gd). Normally the player's figure only moves with the keys.
+var auto_driven := false
 
 ## Wandering around an anchor point when not walking anywhere.
 var _anchor := Vector2.ZERO
@@ -102,7 +115,7 @@ func set_show_name(v: bool) -> void:
 
 ## Moves this person for one frame.
 func step(delta: float) -> void:
-	if is_player:
+	if is_player and not auto_driven:
 		return
 	if chatting_with != null:
 		queue_redraw()
@@ -186,6 +199,15 @@ func _draw() -> void:
 	var f := ThemeDB.fallback_font
 	if angry:
 		draw_string(f, Vector2(-3, -19), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#ff4040"))
+	elif asking:
+		draw_string(f, Vector2(-3, -19), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#ffd24a"))
+	elif promised:
+		draw_arc(Vector2(0, -18), 3.5, 0.0, TAU, 12, Color("#ffd24a"), 1.8)
+		draw_circle(Vector2(0, -18), 1.2, Color("#ffd24a"))
+	elif offering_work:
+		draw_rect(Rect2(-4, -23, 8, 6), Color("#c8923e"))
+		draw_rect(Rect2(-4, -23, 8, 6), Color("#5a3a1e"), false, 1.0)
+		draw_line(Vector2(-4, -20), Vector2(4, -20), Color("#5a3a1e"), 1.0)
 	elif record.id != "" and not is_player and record.hunger >= float(Content.economy["unrest"]["hungry_at"]):
 		# Starving: a small empty bowl above their head.
 		draw_arc(Vector2(0, -18), 4.0, 0.0, PI, 8, Color("#e8dcc0"), 1.5)

@@ -56,6 +56,14 @@ func has_building(id: String) -> bool:
 	return _doors.has(id)
 
 
+## The name written on a building ("Bakery"), or its id if it has none.
+func label_of(building_id: String) -> String:
+	for b: Dictionary in _data["buildings"]:
+		if b["id"] == building_id:
+			return b["label"]
+	return building_id
+
+
 func has_stall(id: String) -> bool:
 	return _stalls.has(id)
 
