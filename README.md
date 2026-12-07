@@ -14,14 +14,14 @@ There is no win state: climb, trade, scheme or steal. The world supplies rules a
 
 | Status | Area |
 |---|---|
-| ✅ Done | A first playable district: daily life, reputation, favours and patronage, work |
-| ✅ Done | A first pass at trade: stalls, wholesale, credit and loans |
-| 🔨 **Being worked on** | **A deeper economy:** supply chains, where money comes from, the cost of living |
-| ⏳ Coming | More people, with fuller lives and relationships |
-| ⏳ Coming | Crime and the law courts |
-| ⏳ Coming | Politics: offices, elections and the Senate |
-| ⏳ Coming | Family and aging |
-| ⏳ Coming | More of Rome, proper art and sound |
+| Done | A first playable district: daily life, reputation, favours and patronage, work |
+| Done | A first pass at trade: stalls, wholesale, credit and loans |
+| **Being worked on** | **A deeper economy:** supply chains, where money comes from, the cost of living |
+| Coming | More people, with fuller lives and relationships |
+| Coming | Crime and the law courts |
+| Coming | Politics: offices, elections and the Senate |
+| Coming | Family and aging |
+| Coming | More of Rome, proper art and sound |
 
 The order may change as the game is playtested.
 
