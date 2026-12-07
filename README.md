@@ -8,7 +8,21 @@ There is no win state: climb, trade, scheme or steal. The world supplies rules a
 > **Early prototype.** Only the Poor Citizen can be played for now, the art is placeholder shapes, and many numbers
 > are still being tuned.
 
-[Features](#features) · [Play it](#play-it) · [Controls](#controls) · [History](#history) · [Project layout](#project-layout)
+![The district: Forum, Senate House, great houses, tenements, market and the Tiber](docs/screenshots/overview.png)
+
+[Screenshots](#screenshots) · [Features](#features) · [Play it](#play-it) · [Controls](#controls) · [History](#history) · [Project layout](#project-layout)
+
+---
+
+## Screenshots
+
+| The morning bread line | A grain boat being unloaded |
+|---|---|
+| ![People queuing at the bakery counter](docs/screenshots/bread_line.png) | ![Porters carrying grain from a boat to the grain store](docs/screenshots/grain_boat.png) |
+
+![Asking the merchant for work](docs/screenshots/talk.png)
+
+*Asking the merchant for work. All art is placeholder for now.*
 
 ---
 
