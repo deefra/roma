@@ -126,6 +126,45 @@ func _ready() -> void:
 		work_buttons.append(["Event now: " + String(id).replace("_", " "), _force_event.bind(id)])
 	_buttons(box, 2, work_buttons)
 
+	_section(box, "Economy (stalls and wholesale)")
+	var economy_buttons: Array = [
+		["Restock the stalls", func() -> void:
+			Market.new_day(_main.state)
+			_main.hud.toast("The stalls are stocked as at dawn.", 2.5)],
+		["Empty the stalls", func() -> void:
+			for id in Market.traded():
+				_main.state.goods[id].stock = 0],
+		["Everything scarce", _set_supply.bind(1)],
+		["Everything plentiful", _set_supply.bind(40)],
+		["Prices back to normal", func() -> void: Market.new_day(_main.state)],
+		["Keepers +100 asses", func() -> void:
+			for id in Market.traded():
+				Market.keeper_record(_main.state, id).money += 100],
+		["Keepers have 0 asses", func() -> void:
+			for id in Market.traded():
+				Market.keeper_record(_main.state, id).money = 0],
+		["Run a round of buying", func() -> void: _main.town.stalls.buy_round_now()],
+	]
+	for id in Market.lots():
+		economy_buttons.append(["Give a lot of " + String(Content.goods[id]["name"]), _give_lot.bind(id)])
+	economy_buttons.append(["Own all the stalls", func() -> void:
+		for id in Market.traded():
+			if not Ownership.owns(_main.state, id):
+				_player().owned_stalls[id] = 0])
+	economy_buttons.append(["Tills +50 asses", func() -> void:
+		for id: String in _player().owned_stalls:
+			_player().owned_stalls[id] = int(_player().owned_stalls[id]) + 50])
+	economy_buttons.append(["Your debts: overdue past grace", func() -> void:
+		for dbt: Dictionary in _player().debts:
+			dbt["due_day"] = _main.state.clock.day_index() - int(Content.economy["loans"]["grace_days"])
+		_main.hud.toast("Your debts fall overdue at midnight.", 3.0)])
+	economy_buttons.append(["Debts fall due now", func() -> void:
+		for e: Dictionary in _player().ledger:
+			e["due_day"] = _main.state.clock.day_index()
+		Credit.new_day(_main.state)])
+	economy_buttons.append(["Drop what you carry", func() -> void: _player().carried.clear()])
+	_buttons(box, 2, economy_buttons)
+
 	_section(box, "City")
 	_buttons(box, 2, [
 		["Bake fresh bread", _bake_and_deliver],
@@ -166,7 +205,12 @@ func _process(_delta: float) -> void:
 	var s: GameState = _main.state
 	_info.text = "%s, hour %d   speed x%d\nBread %s: %d on counter, %d in bakery   unrest %d" % [
 		s.clock.date_text(), s.clock.hour(), int(_main.time_speed),
-		Money.text(s.bread_price), s.bread_stock, s.bread_in_bakery, s.unrest]
+		Money.text(s.bread().price), s.bread().stock, s.bread().in_store, s.unrest]
+	for id in Market.traded():
+		var g := s.goods[id]
+		var keeper := Market.keeper_record(s, id)
+		_info.text += "
+%s %s: %d of %d left, keeper has %s%s" % [String(Content.goods[id]["name"]).capitalize(), Money.text(g.price), g.stock, g.made, Money.text(keeper.money if keeper != null else 0), ("" if _main.town.stalls.is_open(id) else " (closed)") + (" (short)" if g.is_short() else "")]
 	if _main.town.routines.forced != "":
 		_info.text += "\nEveryone forced: %s (press Normal routines to undo)" % _main.town.routines.forced
 
@@ -176,8 +220,24 @@ func _process(_delta: float) -> void:
 func _bake_and_deliver() -> void:
 	var s: GameState = _main.state
 	var n := roundi(Economy.expected_demand(s) * float(Content.economy["bread"]["supply_ratio"]))
-	s.bread_stock += n
-	_main.hud.toast("%d fresh loaves on the counter (%d now)." % [n, s.bread_stock], 3.0)
+	s.bread().stock += n
+	_main.hud.toast("%d fresh loaves on the counter (%d now)." % [n, s.bread().stock], 3.0)
+
+
+## Sets how much of each stalled good was brought in today, and prices it again.
+func _set_supply(units: int) -> void:
+	for id in Market.traded():
+		var g: GoodState = _main.state.goods[id]
+		g.wanted = units
+		g.made = units
+		g.stock = units
+	Market.reprice_all(_main.state)
+
+
+## Puts a whole lot of a good in the player's arms, free.
+func _give_lot(good: String) -> void:
+	var lot: Dictionary = Content.goods[good]["lot"]
+	_player().carried[good] = int(_player().carried.get(good, 0)) + int(lot["units"])
 
 
 func _player() -> Character:

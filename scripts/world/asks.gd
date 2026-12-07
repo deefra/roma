@@ -69,7 +69,8 @@ func start(p: Person, kind: String) -> void:
 	var cfg: Dictionary = Content.society["favours"]
 	var state := town.state
 	open[p.record.id] = {"kind": kind, "until": state.clock.minutes + float(cfg["call_out_minutes"]), "follows": false}
-	open[p.record.id]["follows"] = _approach(p)
+	# A keeper asking for goods stays at his stall; the others walk up to the player.
+	open[p.record.id]["follows"] = kind != "credit" and kind != "loan" and _approach(p)
 	_last_ask_day[p.record.id] = state.clock.day_index()
 	_asked_today += 1
 	p.asking = true
@@ -162,13 +163,40 @@ func need_of(c: Character) -> String:
 	var act := town.activity(c.id)
 	if act.is_committed():
 		return ""
+	if credit_need_of(c) != "":
+		return "credit"
+	if loan_need_of(c) != "":
+		return "loan"
 	var hungry := c.hunger >= float(Content.society["protest"]["hungry_at"])
 	if hungry and c.loaves == 0 and not town.bread.can_get_bread(c):
-		if state.bread_stock > 0 and town.bread.is_open() and c.money < state.bread_price:
+		if state.bread().stock > 0 and town.bread.is_open() and c.money < state.bread().price:
 			return "coins"
 		return "loaf"
 	if not hungry and act.do == "work" and act.hired and cfg["hand_jobs"].has(c.job):
 		return "hand"
+	return ""
+
+
+## The good this person, a keeper, is short of and the player carries, or "".
+## He can ask for it on credit only while his stall is open.
+func credit_need_of(c: Character) -> String:
+	var state := town.state
+	for good in Market.lots():
+		if state.goods[good].is_short() and int(state.player.carried.get(good, 0)) > 0 and Market.keeper_record(state, good) == c and not Ownership.owns(state, good) \
+				and town.stalls.is_open(good) and Market.shelf_room(state, good) > 0:
+			return good
+	return ""
+
+
+## The good this person, a keeper, is short of and has not the cash to buy
+## stock for, when the player has money to lend him ("" if not).
+func loan_need_of(c: Character) -> String:
+	var state := town.state
+	var smallest := int((Content.economy["loans"]["lend"] as Array)[0]["amount"])
+	for good in Market.traded():
+		if state.goods[good].is_short() and Market.keeper_record(state, good) == c and not Ownership.owns(state, good) \
+				and town.stalls.is_open(good) and state.player.money >= smallest and Lending.can_lend_to(state, c):
+			return good
 	return ""
 
 

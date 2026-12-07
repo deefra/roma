@@ -34,6 +34,20 @@ Since the slice, the game has been given more to do, first for one character:
   events and chances to be asked for favours, and the merchant's trust in you (never shown, but you can read it
   in how he treats you) rises and falls with how you work.
 
+And then an economy to take part in (still early, and its numbers are guesses):
+
+- **Goods and stalls:** bread, vegetables, cloth and wares each have a stall, a keeper, a stock and a price that
+  follows supply and demand. Keepers pay for their stock out of their own pockets, so a poor keeper's stall runs short
+  (the I key says so).
+- **The river and the wholesaler:** Publius at the warehouse sells goods that came up the Tiber, by the lot only.
+  Carry a lot to a keeper and sell it in bulk for a profit; the starting capital is deliberately hard to scrape together.
+- **Credit:** a keeper short of goods and coin may ask you to leave your goods with him and pay you more, later.
+  An unpaid debt stays on his account until he pays it.
+- **Your own stall:** buy a stall's business and its keeper stays on to mind it for a wage. Its takings go into a till
+  you empty when you visit, and the morning's stock is paid for out of it.
+- **Loans:** lend a short keeper coin at interest, or borrow from Publius against the stalls you own. Fail to pay and
+  he takes your tills, stops dealing with you, and people hear of it; you never lose the stall itself.
+
 The random events and favours are a first slice to get a feeling for the gameplay; they will be tuned and
 expanded later.
 
@@ -112,6 +126,9 @@ Art is placeholder shapes for now; visual style comes after the core mechanics w
 - Great men and "knows you": how well each great man knows you is never shown as a number; it shows in his
   greeting (a face in the crowd, a known face, noticed). A client is also asked things by his patron at his
   reception: to walk with him to the Forum, or to be at his door tomorrow.
+- Markets for more than bread, the wholesaler, credit, owning a stall and loans: see the status section above.
+  The status panel lists what you carry to sell, what is owed to you, what you owe,
+  and your stalls with their tills.
 - Beggars increase as bread gets expensive.
 - Laws: as a senator, speak for the Grain Monopoly Act (you profit, the bakery gets half the grain for 10 days, bread
   runs short and dear) or fund a Public Grain Dole (more grain, cheaper bread, people love you).
@@ -129,6 +146,7 @@ Press ` (left of 1), or pick "Dev tools" in the Esc menu. The panel does not sto
 - change your money, hunger, standing and favour, or drop your patron; make great men notice or forget you; carry 3 loaves; make the nearest person ask you for a favour
 - work: start a shift by hand, move the merchants' trust in you, make road events always happen, or show any one of them now (needs a shift by hand and a crate in your arms)
 - add a day's fresh bread to the counter, end law effects, calm unrest, allow a new law, feed everyone
+- economy: restock or empty the stalls, make goods scarce or plentiful, change keepers' money, run a buying round, give yourself a lot of goods, own every stall, put coins in the tills, or make debts fall due
 - make everyone buy bread, work, spend downtime at the Forum or go home, until you press Normal routines
 - show who knows what about you (and their opinion), make everyone forget, or make everyone hear of a theft
 
@@ -140,7 +158,7 @@ To hide it from real players, set `"dev_tools": false` in `data/settings.json`.
   Keys starting with `_` (`_note`, `_verify`, `_simplified`) are notes for humans; the game ignores them.
   If you make a mistake in a data file, the opening screen lists the problem.
 - `scripts/core/`: loading and checking content, character records, game state, clock, saving
-- `scripts/systems/`: game rules (standing, bread market, survival, laws, memory and opinion)
+- `scripts/systems/`: game rules (standing, the market for every good, credit, stall ownership, loans, survival, laws, memory and opinion)
 - `scripts/world/`: the map, the people on it, and `town_life.gd`, the district's daily life, with its parts:
   routines, the bread counter, protests, witnesses and gossip, favours asked of you, the patron's asks, and the
   player's work shifts and road events

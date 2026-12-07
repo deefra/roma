@@ -121,12 +121,16 @@ func pass_time(game_minutes: float, real_delta: float = 0.0) -> void:
 
 
 func start_new_day() -> void:
+	Credit.new_day(main.state)
+	var told := Lending.new_day(main.state)
 	Economy.new_day(main.state)
 	Laws.new_day(main.state)
 	if main.town != null:
 		main.town.on_new_day()
 	main.refresh_crowds()
-	main.hud.toast(Content.say("time.new_day", {"date": main.state.clock.date_text(), "price": Money.text(main.state.bread_price)}), 3.0)
+	main.hud.toast(Content.say("time.new_day", {"date": main.state.clock.date_text(), "price": Money.text(main.state.bread().price)}), 3.0)
+	if not told.is_empty():
+		main.hud.toast(told[0], 6.0)
 
 
 func check_collapse() -> void:

@@ -143,14 +143,14 @@ func at_post(id: String) -> bool:
 
 
 ## True if the owner of a business is away from it during his working hours:
-## not on shift, not taken on, on a bread errand, in the bread line or indoors.
-## (Walking to his post counts as being there, so the man minding it is not
-## sent back and forth.) His stand-in covers the post meanwhile.
+## not on shift, not taken on, on a bread errand, in the bread line, indoors or
+## still walking to it. His stand-in covers the post meanwhile, and goes back to
+## his own stall only once the owner has arrived.
 func owner_away(id: String) -> bool:
 	var node: Person = town.npcs.get(id)
 	if node == null or town.activity_of(id) != "work" or not town.activity(id).hired:
 		return true
-	return node.inside != "" or town.activity(id).errand or town.bread.queue.has(node)
+	return node.inside != "" or node.is_travelling() or town.activity(id).errand or town.bread.queue.has(node)
 
 
 ## Who this person can hire the player for: themselves if they are a
@@ -162,4 +162,5 @@ func hires_for(who: Character) -> Character:
 	var master: Character = town.state.npcs.get(Content.stands_in_for(who.id))
 	if master == null or master.role != "merchant":
 		return null
-	return master if at_post(who.id) and not at_post(master.id) else null
+	# Only while he is really minding the post, not back at his own stall.
+	return master if at_post(who.id) and town.activity(who.id).covering and not at_post(master.id) else null

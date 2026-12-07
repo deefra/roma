@@ -1,0 +1,15 @@
+{
+	"_note": "The goods that are traded in the district (GAME_DESIGN.md 8.4). Each good: name and unit (as shown to the player, with the plural), normal_price (asses, the price when supply meets demand), and sold_at (the stall in map.json where it is sold). Bread is made and delivered by the baker and sold at the counter (economy.json, bread). A good with a \"market\" block is brought to its stall each morning and sold there (systems/market.gd, economy.json, market). market: per_person_per_day (how many units one named person wants a day), supply_ratio and supply_variation (how much is brought, as a share of the day's demand, give or take), min_price and max_price (asses), cost_share (what the keeper pays for each unit he stocks, as a share of the normal price; he stocks only what he can pay for, so a poor keeper has a thin stall), stall_price (what the player pays for the stall's business, asses; its keeper stays on), and optionally hunger_relief (it can be eaten: how much hunger one unit takes away). A good with a \"lot\" block is sold by the wholesaler in sealed lots: units in a lot, price of the lot (asses), and bulk_share (the keeper pays this share of the day's price for each unit he takes in bulk; he takes only what fits on his shelf and what he can pay for).",
+	"_simplified": "Only the price of bread rests on the research notes (research/prices.md, and even that is an inference). The prices and units of vegetables, cloth and wares are placeholders with no source: VERIFY when research/trade.md is written.",
+	"goods": {
+		"bread": { "name": "bread", "unit": "loaf", "unit_plural": "loaves", "normal_price": 2, "sold_at": "bakery_counter" },
+		"vegetables": { "name": "vegetables", "unit": "bunch", "unit_plural": "bunches", "normal_price": 1, "sold_at": "stall_vegetables",
+			"market": { "per_person_per_day": 0.8, "supply_ratio": 1.2, "supply_variation": 0.2, "min_price": 1, "max_price": 6, "hunger_relief": 10, "cost_share": 0.6, "stall_price": 100 } },
+		"cloth": { "name": "cloth", "unit": "length", "unit_plural": "lengths", "normal_price": 24, "sold_at": "stall_cloth",
+			"market": { "per_person_per_day": 0.06, "supply_ratio": 1.5, "supply_variation": 0.3, "min_price": 12, "max_price": 60, "cost_share": 0.65, "stall_price": 300 },
+			"lot": { "units": 4, "price": 72, "bulk_share": 0.9 } },
+		"wares": { "name": "wares", "unit": "piece", "unit_plural": "pieces", "normal_price": 8, "sold_at": "stall_wares",
+			"market": { "per_person_per_day": 0.2, "supply_ratio": 1.3, "supply_variation": 0.25, "min_price": 4, "max_price": 24, "cost_share": 0.6, "stall_price": 150 },
+			"lot": { "units": 8, "price": 40, "bulk_share": 0.78 } }
+	}
+}

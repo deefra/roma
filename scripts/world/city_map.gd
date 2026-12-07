@@ -22,6 +22,8 @@ var _places: Dictionary = {}  # place id -> {"center": Vector2, "radius": float}
 ## "seller": direction from the stall to where the seller stands, "queue": direction a line runs}.
 var _stalls: Dictionary = {}
 var _grid := AStarGrid2D.new()
+## Water (the river): rectangles nobody can walk into.
+var _water: Array[Rect2] = []
 
 
 func build(data: Dictionary) -> void:
@@ -31,6 +33,9 @@ func build(data: Dictionary) -> void:
 	_doors.clear()
 	_places.clear()
 	_stalls.clear()
+	_water.clear()
+	for w: Dictionary in data.get("water", []):
+		_water.append(Content.to_rect(w["rect"]))
 	for b: Dictionary in data["buildings"]:
 		var rect := Content.to_rect(b["rect"])
 		_doors[b["id"]] = Vector2(rect.get_center().x, rect.end.y + DOOR_OFFSET)
@@ -163,6 +168,9 @@ func _free_cell(c: Vector2i) -> Vector2i:
 func is_blocked(p: Vector2, r: float = 8.0) -> bool:
 	if p.x < r or p.y < r or p.x > world_size.x - r or p.y > world_size.y - r:
 		return true
+	for w in _water:
+		if w.grow(r).has_point(p):
+			return true
 	for b in _buildings:
 		var rect: Rect2 = b["rect"]
 		if rect.grow(r).has_point(p):
@@ -188,6 +196,13 @@ func _draw() -> void:
 		for gy in range(0, int(world_size.y), tile):
 			var h := float(((gx * 73856093) ^ (gy * 19349663)) % 100) / 100.0
 			draw_rect(Rect2(gx, gy, tile, tile), color_a.lerp(color_b, h))
+
+	for w: Dictionary in _data.get("water", []):
+		var wr := Content.to_rect(w["rect"])
+		draw_rect(wr, Color(w["color"]))
+		for x in range(int(wr.position.x) + 40, int(wr.end.x), 120):
+			draw_line(Vector2(x, wr.position.y + 12), Vector2(x + 40, wr.position.y + 12), Color(1, 1, 1, 0.25), 2.0)
+		draw_string(font, wr.position + Vector2(0, 26), w["label"], HORIZONTAL_ALIGNMENT_CENTER, wr.size.x, 14, Color("#e8f1f6"))
 
 	var road_color := Color(_data["road_color"])
 	for road: Array in _data["roads"]:

@@ -43,6 +43,22 @@ func update() -> void:
 			var staged := int(state.player.work_record.get(id, {}).get("staged", 0))
 			if staged > 0:
 				what += ", cheated %d time(s)" % staged
+		for good in Market.traded():
+			if Market.keeper_record(state, good) == c:
+				var g := state.goods[good]
+				var whose := "minds your %s stall (till %s)" % [Content.goods[good]["name"], Money.text(Ownership.till(state, good))] if Ownership.owns(state, good) else "keeps the %s stall" % Content.goods[good]["name"]
+				what += ", %s (%d of %d left at %s, %s)" % [whose, g.stock, g.made, Money.text(g.price), ("open" if town.stalls.is_open(good) else "closed") + (", short of goods" if g.is_short() else "")]
+		var owes := Credit.owed_by(state.player, id)
+		if owes > 0:
+			what += ", owes you %s" % Money.text(owes)
+		var player_owes := 0
+		for dbt: Dictionary in state.player.debts:
+			if dbt["lender"] == id:
+				player_owes += int(dbt["owed"])
+		if player_owes > 0:
+			what += ", you owe him %s" % Money.text(player_owes)
+		if Market.dealer_record(state) == c:
+			what += ", sells lots at the warehouse (%s)" % ("at his post" if town.work.at_post(id) else "not at his post")
 		if p.chatting_with != null:
 			what = "talking with %s" % p.chatting_with.record.name
 		if bread.queue.has(p):
@@ -52,7 +68,7 @@ func update() -> void:
 		elif protests.is_protesting(id):
 			what = "following you" if p.following() != null else "protesting at the Forum"
 		elif p == bread.server():
-			what = "selling bread (%d on the counter)" % state.bread_stock
+			what = "selling bread (%d on the counter)" % state.bread().stock
 		elif p.carrying:
 			what = "delivering bread" if p.record.job == "baker" else "carrying a load"
 		if asks.repaying.has(id):

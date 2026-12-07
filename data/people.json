@@ -31,6 +31,11 @@
 			"_note": "A free man paid by Quintus to keep his stall of wares."
 		},
 		{
+			"id": "publius_wholesaler", "name": "Publius the Wholesaler", "sex": "male", "role": "townsperson", "standing": 30, "money": 600, "tunic": "#6b7f8f",
+			"home": "insula_3", "job": "wholesaler", "workplace": "horrea", "schedule": "worker", "habit": "steady", "shops": "self",
+			"_note": "Sells goods by the lot at the warehouse by the river (GAME_DESIGN.md 8.4 step 3). A new fictional free man; VERIFY the name and who really sold wholesale (research/trade.md)."
+		},
+		{
 			"id": "sextus_cobbler", "name": "Sextus the Cobbler", "sex": "male", "role": "townsperson",
 			"standing": 20, "money": 40, "tunic": "#8b6b4a",
 			"home": "insula_2", "job": "cobbler", "workplace": "workshop", "schedule": "worker", "habit": "early_riser", "shops": "self"

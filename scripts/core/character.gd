@@ -61,6 +61,16 @@ var last_salutatio_day := -1
 var acquaintance: Dictionary = {}
 ## How much each employer trusts the player (id -> 0 to 100). See systems/employment.gd.
 var trust: Dictionary = {}
+## Goods the player carries to sell (good id -> units), bought by the lot from
+## the wholesaler (systems/market.gd). Only the player's is used.
+var carried: Dictionary = {}
+## What people owe the player (systems/credit.gd): [{"debtor", "good", "units",
+## "owed" (asses still owed), "due_day", "overdue"}]. Only the player's is used.
+var ledger: Array[Dictionary] = []
+## The stalls the player owns (systems/ownership.gd): good id -> asses in the till.
+var owned_stalls: Dictionary = {}
+## What the player owes (systems/lending.gd): [{"lender", "owed", "due_day", "defaulted", "incident"}].
+var debts: Array[Dictionary] = []
 ## What the player has done at work, by employer: id -> {"staged": times he staged a robbery}.
 var work_record: Dictionary = {}
 
@@ -143,6 +153,10 @@ func to_dict() -> Dictionary:
 	d["memories"] = memories.duplicate(true)
 	d["acquaintance"] = acquaintance.duplicate(true)
 	d["trust"] = trust.duplicate(true)
+	d["carried"] = carried.duplicate()
+	d["ledger"] = ledger.duplicate(true)
+	d["owned_stalls"] = owned_stalls.duplicate()
+	d["debts"] = debts.duplicate(true)
 	d["work_record"] = work_record.duplicate(true)
 	return d
 
@@ -168,6 +182,23 @@ static func from_dict(d: Dictionary) -> Character:
 	if typeof(trusted) == TYPE_DICTIONARY:
 		for employer: String in trusted:
 			c.trust[employer] = float(trusted[employer])
+	var loads: Variant = d.get("carried", {})
+	if typeof(loads) == TYPE_DICTIONARY:
+		for good: String in loads:
+			if int(loads[good]) > 0:
+				c.carried[good] = int(loads[good])
+	for e: Variant in d.get("debts", []):
+		if typeof(e) == TYPE_DICTIONARY and int(e.get("owed", 0)) > 0:
+			c.debts.append({"lender": str(e.get("lender", "")), "owed": int(e["owed"]), "due_day": int(e.get("due_day", 0)),
+				"defaulted": bool(e.get("defaulted", false)), "incident": str(e.get("incident", ""))})
+	var stalls: Variant = d.get("owned_stalls", {})
+	if typeof(stalls) == TYPE_DICTIONARY:
+		for good: String in stalls:
+			c.owned_stalls[good] = int(stalls[good])
+	for e: Variant in d.get("ledger", []):
+		if typeof(e) == TYPE_DICTIONARY and int(e.get("owed", 0)) > 0:
+			c.ledger.append({"debtor": str(e.get("debtor", "")), "good": str(e.get("good", "")), "units": int(e.get("units", 0)),
+				"owed": int(e["owed"]), "due_day": int(e.get("due_day", 0)), "overdue": bool(e.get("overdue", false)), "kind": str(e.get("kind", "goods"))})
 	var record: Variant = d.get("work_record", {})
 	if typeof(record) == TYPE_DICTIONARY:
 		for employer: String in record:

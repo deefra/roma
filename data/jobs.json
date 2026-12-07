@@ -4,6 +4,7 @@
 	"jobs": {
 		"baker": { "name": "baker", "wage": 0, "style": "indoors", "indoor_share": 0.85, "work_wander": 6 },
 		"bakery_worker": { "name": "bakery worker", "wage": 0, "style": "stall", "indoor_share": 0.0, "store": "bakery", "work_wander": 2 },
+		"wholesaler": { "name": "wholesaler", "wage": 0, "style": "stand", "work_wander": 6 },
 		"merchant": { "name": "merchant", "wage": 16, "style": "stand", "work_wander": 8 },
 		"wares_seller": { "name": "stall keeper", "wage": 10, "style": "stall", "indoor_share": 0.15, "store": "market", "work_wander": 3 },
 		"cobbler": { "name": "cobbler", "wage": 14, "style": "indoors", "indoor_share": 0.8, "work_wander": 6 },

@@ -18,6 +18,10 @@
 	},
 	"_roles": "Which place or building plays each part in the game's rules, so the code never names one: public_square (where crowds gather, protesters go, news is heard), senate_house (the building where the Senate sits), bakery (the building where bread is baked).",
 	"roles": { "public_square": "forum", "senate_house": "curia", "bakery": "bakery" },
+	"_water": "Water: the river. Drawn, and nobody can walk into it. Each entry: rect, color, label.",
+	"water": [
+		{ "rect": [0, 1262, 1800, 38], "color": "#4f86a8", "label": "The Tiber" }
+	],
 	"places": [
 		{ "id": "forum", "center": [900, 610], "radius": 150 }
 	],
@@ -39,6 +43,7 @@
 		{ "id": "insula_4", "label": "Insula (tenement)", "rect": [380, 1060, 240, 180], "wall": "#a68b6a", "roof": "#5e4a36" },
 		{ "id": "bakery", "label": "Bakery", "rect": [900, 880, 90, 50], "wall": "#c9a36b", "roof": "#8a5a2b" },
 		{ "id": "market", "label": "Market", "rect": [1040, 880, 90, 50], "wall": "#c9a36b", "roof": "#8a5a2b" },
+		{ "id": "horrea", "label": "Horrea (warehouse by the river)", "rect": [770, 1050, 230, 130], "wall": "#b9a98a", "roof": "#7a5230" },
 		{ "id": "workshop", "label": "Cobbler", "rect": [720, 820, 90, 50], "wall": "#c9a36b", "roof": "#8a5a2b" },
 		{ "id": "domus_vettii", "label": "Domus of the Vettii", "rect": [1280, 830, 240, 180], "wall": "#e6dcc4", "roof": "#8c3b2e" }
 	]

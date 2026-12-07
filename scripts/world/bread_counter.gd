@@ -77,7 +77,7 @@ func can_get_bread(c: Character) -> bool:
 	var payer: Character = c
 	if c.status == "enslaved" and state.npcs.has(c.owner):
 		payer = state.npcs[c.owner]
-	return state.bread_stock > 0 and is_open() and payer.money >= state.bread_price
+	return state.bread().stock > 0 and is_open() and payer.money >= state.bread().price
 
 
 ## Between routine shopping times: someone with free time whose household
@@ -91,7 +91,7 @@ func maybe_fetch(p: Person, act: Activity) -> void:
 		return
 	act.errand_next = state.clock.minutes + 10.0
 	var c := p.record
-	if c.shops == "none" or state.bread_stock <= 0 or not is_open() or not out_of_bread(c):
+	if c.shops == "none" or state.bread().stock <= 0 or not is_open() or not out_of_bread(c):
 		return
 	act.errand = true
 	p.travel_to(queue_slot(queue.size()), func() -> void: join_queue(p))
@@ -181,7 +181,7 @@ func serve() -> void:
 	queue = queue.filter(func(p: Person) -> bool: return is_instance_valid(p) and not p.is_queued_for_deletion())
 	if queue.is_empty() or not is_open():
 		return
-	if town.state.bread_stock <= 0:
+	if town.state.bread().stock <= 0:
 		_send_line_home()
 		return
 	var bread: Dictionary = Content.economy["bread"]
@@ -298,9 +298,9 @@ func check_deliveries() -> void:
 		# batch goes out anyway, so the town is never left without bread.
 		if now >= hour * 60.0 + 120.0:
 			Economy.put_on_counter(state, Economy.next_delivery_size(state))
-			state.bread_deliveries_made += 1
+			state.bread().deliveries_made += 1
 		return
-	if state.bread_deliveries_made == 0:
+	if state.bread().deliveries_made == 0:
 		_keep_household_bread(baker_c)
 	_delivering = true
 	var act := town.activity(baker.record.id)
@@ -311,7 +311,7 @@ func check_deliveries() -> void:
 	baker.travel_to(counter_spot() + Vector2(14, 0), func() -> void:
 		baker.carrying = false
 		Economy.put_on_counter(state, Economy.next_delivery_size(state))
-		state.bread_deliveries_made += 1
+		state.bread().deliveries_made += 1
 		var seller := server()
 		if seller != null:
 			Memory.share(seller.record, baker.record, float(Content.society["gossip"]["delivery_chance"]))
@@ -341,6 +341,6 @@ func _keep_household_bread(baker_c: Character) -> void:
 	var state := town.state
 	var keep := int(Content.economy["bread"]["loaves_to_keep"])
 	for member in household(baker_c):
-		while member.loaves < keep and state.bread_in_bakery > 0:
+		while member.loaves < keep and state.bread().in_store > 0:
 			member.loaves += 1
-			state.bread_in_bakery -= 1
+			state.bread().in_store -= 1

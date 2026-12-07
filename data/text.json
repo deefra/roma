@@ -52,6 +52,14 @@
 		"main": "{name}  -  {station} ({rank})\n{order} order, {census} census class\nDay {day}: {date}, {part}     Money: {money}\nStanding: {standing}{client}     Favour of the people: {popularity}\nHunger: {hunger}%{loaves}     Bread: {price} a loaf (bakery: {bakery})     Unrest: {unrest}",
 		"client": " (client of {patron})",
 		"loaves": " (carrying {count} loaves, F to eat)",
+		"carried": "Carrying to sell: {items}",
+		"owed": "Owed to you: {items}",
+		"stalls": "Your stalls: {items}",
+		"debts": "You owe: {items}",
+		"debt_item": "{owed} to {who} (due day {day})",
+		"stall_item": "{good} (till {till})",
+		"owed_item": "{owed} by {who} (due day {day}{overdue})",
+		"overdue": ", overdue",
 		"bakery_closed": "closed",
 		"bakery_sold_out": "sold out",
 		"bakery_empty": "empty",
@@ -102,6 +110,61 @@
 		"nothing_to_give": "You have nothing to give.",
 		"beggar_blesses": "The beggar blesses you. Word of small kindnesses travels fast.",
 		"message_passed": "You pass the message on. {patron} will hear it was done."
+	},
+
+	"stall": {
+		"today": "{good} today: {price} a {unit}, {left} left.",
+		"sold_out": "He has sold all his {good} for today.",
+		"short": "He is short of {good} today: he could not pay for his usual stock.",
+		"buy": "Buy a {unit} of {good} ({price})",
+		"no_coin": "\"Come back when you have the coin,\" he says.",
+		"bought": "You buy a {unit} of {good} and eat it where you stand.",
+		"sell": "Sell your {count} {units} of {good} to him ({pay})",
+		"no_room": "He has no room on his shelf, or not the money, for more of your {good} today.",
+		"sold": "He takes {count} {units} of {good} off you and counts out {pay}.",
+		"no_cash": "He has no coin to pay you for your {good} now.",
+		"paid_debt": "He counts out {pay} for what he owed you.",
+		"owes": "He still owes you {owed}."
+	},
+
+	"ownership": {
+		"buy": "Buy this stall's business ({price}); {keeper} stays on to mind it",
+		"bought": "\"The stall is yours,\" he says. \"I'll mind it for you, {wage} a day. The takings go in the till, and you may take them whenever you come.\"",
+		"no_coin": "\"The stall is {price},\" he says. \"You have not that much.\"",
+		"yours": "\n\nThis is your stall. There is {till} in the till.",
+		"take": "Take the takings ({till})",
+		"took": "He hands you {till} from the till.",
+		"put": "Put {amount} in the till",
+		"put_done": "You put {amount} in the till. It holds {till} now.",
+		"stock": "Put the {count} {units} of {good} you carry on the stall",
+		"stocked": "He sets {count} {units} of {good} out on your stall."
+	},
+
+	"loan": {
+		"ask": "\"{name}, I'm short of coin for my {good}. Lend me a little, and you'll have it back with something over.\"",
+		"lend": "Lend {amount} ({repay} back in {days} days)",
+		"lent": "\"You'll have {repay} back in {days} days. I won't forget this.\"",
+		"borrow": "Borrow {amount} (you owe {owed} in {days} days, against your stalls)",
+		"borrowed": "He counts out {amount}. \"{owed} in {days} days. Don't make me come looking.\"",
+		"no": "\"Not on that. Bring me something to stand behind it.\"",
+		"you_owe": "You owe him {owed}, due on day {day}.",
+		"repay": "Pay what you owe ({owed})",
+		"repaid": "You pay {paid}. You still owe {left}.",
+		"refused": "\"You pay what you owe before you buy or borrow from me again,\" he says.",
+		"defaulted": "{who} has taken what was in your tills toward your debt, and will not deal with you until it is paid."
+	},
+
+	"credit": {
+		"ask": "\"{name}, I'm short of {good} and short of coin. Leave me what you carry, and I'll pay you more when I've sold it.\"",
+		"leave": "Leave {count} {units} of {good} with him ({owed} in {days} days)",
+		"left": "\"You'll have {owed} in {days} days. You have my word.\""
+	},
+
+	"wholesale": {
+		"intro": "\n\nThe warehouse is stacked with goods that came up the river. Publius sells them by the lot, never less.",
+		"buy": "Buy a lot of {good}: {count} {units} ({price})",
+		"no_coin": "\"A lot is a lot. Come back when you have the price,\" he says.",
+		"bought": "You pay {price} and take a lot of {count} {units} of {good}. Sell them to the stall keepers for more than you paid."
 	},
 
 	"work": {

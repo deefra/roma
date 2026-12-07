@@ -62,7 +62,7 @@ func announce_law(law_id: String) -> int:
 ## or the seller if either saw it (they demand payment), else null}.
 func steal_bread(pos: Vector2) -> Dictionary:
 	var state := town.state
-	state.bread_stock -= 1
+	state.bread().stock -= 1
 	Economy.eat_loaf(state.player)
 	state.incident_counter += 1
 	var baker := Economy.baker_record(state)

@@ -67,7 +67,7 @@ func walk_in_line(delta: float) -> void:
 ## True if the player stands at the bakery counter while it is open and
 ## there is bread on it.
 func can_steal() -> bool:
-	if main.town == null or main.player == null or main.state.bread_stock <= 0 or not main.town.bread.is_open():
+	if main.town == null or main.player == null or main.state.bread().stock <= 0 or not main.town.bread.is_open():
 		return false
 	var reach := float(Content.society["witness"]["steal_distance"])
 	return main.player.position.distance_to(main.town.bread.queue_slot(0)) <= reach
@@ -95,9 +95,9 @@ func _confront(victim: Person, incident: String) -> void:
 	var state := main.state
 	var dialogue := main.dialogue
 	var lines: Dictionary = Content.dialogue["theft"]
-	var price := Money.text(state.bread_price)
+	var price := Money.text(state.bread().price)
 	var options: Array = []
-	if state.player.money >= state.bread_price:
+	if state.player.money >= state.bread().price:
 		options.append({"label": String(lines["confront_pay"]).replace("{price}", price), "call": func() -> void:
 			Economy.pay_for_loaf(state, state.player)
 			main.town.witnesses.pay_for_theft(incident)

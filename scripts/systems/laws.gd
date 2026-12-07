@@ -35,7 +35,7 @@ static func enact(state: GameState, law: Dictionary) -> String:
 		state.flags[str(flag)] = true
 
 	state.law_cooldown_days = int(Content.laws["rules"]["cooldown_days"])
-	return String(law["message"]).replace("{bread_price}", Money.text(state.bread_price))
+	return String(law["message"]).replace("{bread_price}", Money.text(state.bread().price))
 
 
 ## True while a law people resent (a negative reputation) is in force.

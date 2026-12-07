@@ -52,8 +52,8 @@ func add_attendants(noble: Person) -> void:
 ## crowds are the district's own hungry people (world/protests.gd).
 func refresh_crowds() -> void:
 	var b: Dictionary = Content.crowds["beggar"]
-	var normal_price := int(Content.economy["bread"]["normal_price"])
-	var want_beggars := clampi(int(b["min"]) + int((main.state.bread_price - normal_price) / float(b["price_step"])), int(b["min"]), int(b["max"]))
+	var normal_price := int(Content.goods["bread"]["normal_price"])
+	var want_beggars := clampi(int(b["min"]) + int((main.state.bread().price - normal_price) / float(b["price_step"])), int(b["min"]), int(b["max"]))
 	_resize_crowd(beggars, want_beggars, b, "beggar", false)
 
 

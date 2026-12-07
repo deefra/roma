@@ -19,7 +19,7 @@ func contribute(npc: Person, options: Array) -> String:
 			text += "\n\n" + String(Content.dialogue["theft"]["refuse_trade"])
 		elif baker != null and baker != who and Memory.opinion_of_player(state, baker) <= refuse_at:
 			text += "\n\n" + String(Content.dialogue["theft"]["refuse_trade_master"])
-		elif state.bread_stock <= 0:
+		elif state.bread().stock <= 0:
 			var next_hour := Economy.next_delivery_hour(state)
 			if next_hour >= 0:
 				text += "\n\n" + String(line_text["empty_more_coming"]).replace("{hour}", str(next_hour))
@@ -30,9 +30,9 @@ func contribute(npc: Person, options: Array) -> String:
 			var lines: Dictionary = Content.dialogue["bread_line"]
 			var place := town.bread.place_in_queue(main.player)
 			if place == 0 or (place < 0 and town.bread.queue.is_empty()):
-				text += Content.say("bread.today", {"price": Money.text(state.bread_price), "left": state.bread_stock, "money": Money.text(state.player.money)})
-				options.append({"label": Content.say("bread.buy", {"price": Money.text(state.bread_price)}), "call": buy_bread.bind(npc)})
-				options.append({"label": String(Content.dialogue["asks"]["carry"]["buy"]) % Money.text(state.bread_price), "call": buy_bread.bind(npc, true)})
+				text += Content.say("bread.today", {"price": Money.text(state.bread().price), "left": state.bread().stock, "money": Money.text(state.player.money)})
+				options.append({"label": Content.say("bread.buy", {"price": Money.text(state.bread().price)}), "call": buy_bread.bind(npc)})
+				options.append({"label": String(Content.dialogue["asks"]["carry"]["buy"]) % Money.text(state.bread().price), "call": buy_bread.bind(npc, true)})
 			elif place > 0:
 				text += "\n\n" + String(lines["in_line"]).replace("{count}", str(place))
 			else:
@@ -50,7 +50,7 @@ func buy_bread(npc: Person, carry: bool = false) -> void:
 		main.conversations.talk(npc, String(Content.dialogue["asks"]["carry"]["full"]))
 		return
 	main.town.bread.leave_queue(main.player)
-	if state.bread_stock <= 0:
+	if state.bread().stock <= 0:
 		main.conversations.talk(npc, Content.say("bread.sold_out"))
 		return
 	if not Economy.sell_loaf(state, p):

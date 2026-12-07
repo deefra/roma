@@ -23,7 +23,7 @@ extends RefCounted
 
 ## The kinds of event the game creates memories of. Each must be described
 ## in society.json, events (checked when the game starts).
-const EVENT_KINDS: Array[String] = ["theft", "law", "favour", "promise", "broken_promise", "fraud"]
+const EVENT_KINDS: Array[String] = ["theft", "law", "favour", "promise", "broken_promise", "fraud", "defaulted"]
 
 
 ## Adds a memory unless this person already knows about that incident.

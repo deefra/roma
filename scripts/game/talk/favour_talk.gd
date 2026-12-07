@@ -22,6 +22,15 @@ func _favour_options(npc: Person, options: Array) -> String:
 	var ask := main.town.asks.ask_of(who.id)
 	if not ask.is_empty():
 		var kind: String = ask["kind"]
+		if kind == "credit":
+			# What he asks, and the choice to leave goods, are in stall_talk.gd.
+			var good := main.town.asks.credit_need_of(who)
+			text += "\n\n" + Content.say("credit.ask", {"name": state.player.name, "good": Content.goods[good]["name"] if good != "" else ""})
+			return text
+		if kind == "loan":
+			var short_good := main.town.asks.loan_need_of(who)
+			text += "\n\n" + Content.say("loan.ask", {"name": state.player.name, "good": Content.goods[short_good]["name"] if short_good != "" else ""})
+			return text
 		var k: Dictionary = lines[kind]
 		text += "\n\n" + String(k["ask"]).replace("{name}", state.player.name).replace("{amount}", Money.text(int(cfg["coin_amount"])))
 		match kind:

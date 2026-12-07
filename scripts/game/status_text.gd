@@ -21,7 +21,29 @@ func text() -> String:
 		"day": main.state.clock.day_index() + 1, "date": main.state.clock.date_text(), "part": main.state.clock.part_of_day(),
 		"money": Money.text(c.money), "standing": c.standing, "client": _client_text(), "popularity": c.popularity,
 		"hunger": int(c.hunger), "loaves": "" if c.loaves == 0 else Content.say("status.loaves", {"count": c.loaves}),
-		"price": Money.text(main.state.bread_price), "bakery": _bakery_text(), "unrest": main.state.unrest})
+		"price": Money.text(main.state.bread().price), "bakery": _bakery_text(), "unrest": main.state.unrest})
+	if not c.carried.is_empty():
+		var items: Array[String] = []
+		for good: String in c.carried:
+			var n := int(c.carried[good])
+			items.append("%d %s of %s" % [n, Content.goods[good]["unit"] if n == 1 else Content.goods[good]["unit_plural"], Content.goods[good]["name"]])
+		text += "\n" + Content.say("status.carried", {"items": ", ".join(items)})
+	if not c.owned_stalls.is_empty():
+		var mine: Array[String] = []
+		for good: String in c.owned_stalls:
+			mine.append(Content.say("status.stall_item", {"good": Content.goods[good]["name"], "till": Money.text(int(c.owned_stalls[good]))}))
+		text += "\n" + Content.say("status.stalls", {"items": ", ".join(mine)})
+	if not c.debts.is_empty():
+		var owing: Array[String] = []
+		for dbt: Dictionary in c.debts:
+			owing.append(Content.say("status.debt_item", {"owed": Money.text(int(dbt["owed"])), "who": main.state.npcs[dbt["lender"]].name if main.state.npcs.has(dbt["lender"]) else "?", "day": int(dbt["due_day"]) + 1}))
+		text += "\n" + Content.say("status.debts", {"items": "; ".join(owing)})
+	if not c.ledger.is_empty():
+		var debts: Array[String] = []
+		for e: Dictionary in c.ledger:
+			debts.append(Content.say("status.owed_item", {"owed": Money.text(int(e["owed"])), "who": main.state.npcs[e["debtor"]].name if main.state.npcs.has(e["debtor"]) else "?",
+				"day": int(e["due_day"]) + 1, "overdue": Content.say("status.overdue") if e["overdue"] else ""}))
+		text += "\n" + Content.say("status.owed", {"items": "; ".join(debts)})
 	if main.town != null and main.town.player_work.by_hand:
 		text += "\n" + main.town.player_work.objective_text()
 	for promise in Favours.open_promises(main.state):
@@ -41,6 +63,6 @@ func _bakery_text() -> String:
 	var more := "" if next_hour < 0 else Content.say("status.bakery_more", {"hour": next_hour})
 	if main.town != null and not main.town.bread.is_open():
 		return Content.say("status.bakery_closed")
-	if main.state.bread_stock <= 0:
+	if main.state.bread().stock <= 0:
 		return Content.say("status.bakery_sold_out") if next_hour < 0 else Content.say("status.bakery_empty") + more
-	return Content.say("status.bakery_on_counter", {"count": main.state.bread_stock}) + more
+	return Content.say("status.bakery_on_counter", {"count": main.state.bread().stock}) + more

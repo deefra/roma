@@ -18,6 +18,7 @@ extends RefCounted
 ##   protests.gd       hungry people going to the Forum angry
 ##   witnesses.gd      who sees or hears a theft, and who hears of a law
 ##   gossip.gd         news passing at home, at the counter and in the street
+##   stall_trade.gd    the townspeople buying at the stalls
 ##   asks.gd           people calling out to the player for a favour
 ##   escorts.gd        what a great man asks at his reception: the escort, "come tomorrow"
 ##   player_work.gd    the player's work shift, by hand or by itself
@@ -49,6 +50,7 @@ var work: WorkActivity
 var receptions: Receptions
 var info: InfoOverlay
 var bread: BreadCounter
+var stalls: StallTrade
 var protests: Protests
 var witnesses: Witnesses
 var gossip: Gossip
@@ -70,6 +72,7 @@ func _init(game_state: GameState, city: CityMap, npc_nodes: Dictionary, people_l
 	receptions = routines.handler_for("receive")
 	info = InfoOverlay.new(self)
 	bread = BreadCounter.new(self)
+	stalls = StallTrade.new(self)
 	protests = Protests.new(self)
 	witnesses = Witnesses.new(self)
 	gossip = Gossip.new(self)
@@ -88,6 +91,7 @@ func close() -> void:
 	receptions = null
 	info = null
 	bread = null
+	stalls = null
 	protests = null
 	witnesses = null
 	gossip = null
@@ -128,6 +132,7 @@ func update(delta: float, game_minutes: float) -> void:
 		else:
 			p.step(delta)
 	bread.check_deliveries()
+	stalls.check()
 	bread.serve()
 	gossip.in_street()
 	_check_patron()

@@ -12,6 +12,7 @@
 		"client_protection": 0.5
 	},
 	"events": {
+		"defaulted": { "to_me": -50, "saw": -20, "heard": -10, "told": -15, "if_paid": 15, "never_above": 0 },
 		"_note": "Each kind of thing people can remember about someone, and how much one memory of it changes their opinion of the player. By how they know: to_me (it was done to them), saw, heard (heard the shouting), told (gossip). if_paid is added once the player has paid for it. never_above caps one memory's effect (0 = it can never make them like you). from_law_data: the weight comes from the law's reputation in laws.json instead. A kind missing here has no effect on opinion.",
 		"theft": { "to_me": -60, "saw": -40, "heard": -30, "told": -20, "if_paid": 30, "never_above": 0 },
 		"law": { "from_law_data": true },

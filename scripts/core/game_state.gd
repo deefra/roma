@@ -17,16 +17,9 @@ var player: Character
 ## Named NPCs by id. Their records persist: they earn, spend, eat and remember.
 var npcs: Dictionary = {}
 
-## The bread market (see systems/economy.gd).
-var bread_price := 0
-## Loaves on the counter, for sale.
-var bread_stock := 0
-## Loaves baked today in all.
-var bread_baked := 0
-## Loaves baked but still in the bakery, waiting to be carried to the counter.
-var bread_in_bakery := 0
-## How many of today's deliveries (economy.json, bread, deliveries) have been made.
-var bread_deliveries_made := 0
+## The market: one GoodState for each good in data/goods.json, by good id
+## (see systems/economy.gd). Bread is the one that is made and sold so far.
+var goods: Dictionary[String, GoodState] = {}
 ## Laws affecting the market now: [{"law", "days_left", "supply_multiply", "price_multiply"}].
 var measures: Array[Dictionary] = []
 
@@ -58,6 +51,7 @@ static func new_game(player_name: String, station_id: String) -> GameState:
 	s.player = Character.from_station(player_name, Content.find_station(station_id))
 	s.player.hunger = float(Content.economy["survival"]["start_hunger"])
 	s._add_missing_npcs()
+	s._add_missing_goods()
 	Patronage.draw_clients(s)
 	Economy.bake(s)
 	return s
@@ -65,6 +59,14 @@ static func new_game(player_name: String, station_id: String) -> GameState:
 
 ## Creates records for people in people.json that this game doesn't have yet.
 ## Lets new people added to the data appear in older saves.
+func _add_missing_goods(saved: Dictionary = {}) -> void:
+	for id: String in Content.goods:
+		var normal := int(Content.goods[id]["normal_price"])
+		goods[id] = GoodState.from_dict(saved.get(id, {}), normal)
+		if not saved.has(id) and Content.goods[id].has("market"):
+			Market.stock_up(self, id)
+
+
 func _add_missing_npcs() -> void:
 	for entry: Dictionary in Content.people:
 		if not npcs.has(entry["id"]):
@@ -81,7 +83,15 @@ func prune_flags() -> void:
 			flags.erase(key)
 
 
+## The state of bread, the good most of the game is about so far.
+func bread() -> GoodState:
+	return goods["bread"]
+
+
 func to_dict() -> Dictionary:
+	var goods_data := {}
+	for id: String in goods:
+		goods_data[id] = goods[id].to_dict()
 	var npc_data := {}
 	for id: String in npcs:
 		npc_data[id] = npcs[id].to_dict()
@@ -91,11 +101,7 @@ func to_dict() -> Dictionary:
 		"player": player.to_dict(),
 		"npcs": npc_data,
 		"city": {
-			"bread_price": bread_price,
-			"bread_stock": bread_stock,
-			"bread_baked": bread_baked,
-			"bread_in_bakery": bread_in_bakery,
-			"bread_deliveries_made": bread_deliveries_made,
+			"goods": goods_data,
 			"measures": measures.duplicate(true),
 			"unrest": unrest,
 			"law_cooldown_days": law_cooldown_days,
@@ -117,11 +123,12 @@ static func from_dict(d: Dictionary) -> GameState:
 		s.npcs[id] = Character.from_dict(npc_data[id])
 	s._add_missing_npcs()
 	var city: Dictionary = d.get("city", {})
-	s.bread_price = int(city.get("bread_price", Content.economy["bread"]["normal_price"]))
-	s.bread_stock = int(city.get("bread_stock", 0))
-	s.bread_baked = int(city.get("bread_baked", 0))
-	s.bread_in_bakery = int(city.get("bread_in_bakery", 0))
-	s.bread_deliveries_made = int(city.get("bread_deliveries_made", 0))
+	var goods_data: Dictionary = city.get("goods", {})
+	# Saves from before goods existed kept the bread's numbers in the city itself.
+	if not goods_data.has("bread") and city.has("bread_price"):
+		goods_data["bread"] = {"price": city["bread_price"], "stock": city.get("bread_stock", 0), "made": city.get("bread_baked", 0),
+			"in_store": city.get("bread_in_bakery", 0), "deliveries_made": city.get("bread_deliveries_made", 0)}
+	s._add_missing_goods(goods_data)
 	for m: Variant in city.get("measures", []):
 		if typeof(m) == TYPE_DICTIONARY:
 			s.measures.append({
@@ -129,6 +136,7 @@ static func from_dict(d: Dictionary) -> GameState:
 				"days_left": int(m.get("days_left", 0)),
 				"supply_multiply": float(m.get("supply_multiply", 1.0)),
 				"price_multiply": float(m.get("price_multiply", 1.0)),
+				"goods": m.get("goods", ["bread"]),
 			})
 	s.unrest = int(city.get("unrest", 0))
 	s.law_cooldown_days = int(city.get("law_cooldown_days", 0))

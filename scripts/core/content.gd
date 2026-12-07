@@ -38,6 +38,8 @@ var dialogue: Dictionary = {}
 var society: Dictionary = {}
 ## Lines said to the player outside conversations (text.json): section -> name -> line.
 var text: Dictionary = {}
+## Good id -> good (goods.json): name, unit, normal price, where it is sold.
+var goods: Dictionary = {}
 ## Job id -> job (jobs.json).
 var jobs: Dictionary = {}
 ## Schedule id -> list of steps (schedules.json).
@@ -74,6 +76,7 @@ func load_all() -> void:
 	society = _load_file("society.json")
 	var station_file := _load_file("stations.json")
 	var people_file := _load_file("people.json")
+	var goods_file := _load_file("goods.json")
 	var jobs_file := _load_file("jobs.json")
 	var schedules_file := _load_file("schedules.json")
 
@@ -87,6 +90,8 @@ func load_all() -> void:
 		stations = station_file["stations"]
 		people = people_file["people"]
 		jobs = jobs_file["jobs"]
+		if _check("goods.json", goods_file, {"goods": "dict"}):
+			goods = goods_file["goods"]
 		schedules = schedules_file["schedules"]
 		_build_indexes()
 		_validate_all()
@@ -228,6 +233,7 @@ func _validate_all() -> void:
 	_validate_map()
 	_validate_jobs_and_schedules()
 	_validate_people()
+	_validate_goods()
 	_validate_crowds()
 	_validate_economy()
 	_validate_laws()
@@ -285,7 +291,9 @@ func _validate_stations() -> void:
 func _validate_map() -> void:
 	if _check("map.json", map, {
 			"world_size": "pair", "ground": "dict", "road_color": "color",
-			"roads": "array", "plaza": "dict", "places": "array", "stalls?": "array", "buildings": "array", "roles": "dict"}):
+			"roads": "array", "plaza": "dict", "places": "array", "stalls?": "array", "buildings": "array", "roles": "dict", "water?": "array"}):
+		if map.has("water"):
+			_check_list("map.json", "water", map["water"], {"rect": "rect", "color": "color", "label": "string"})
 		_check("map.json, ground", map["ground"], {"tile": "int", "color_a": "color", "color_b": "color"})
 		_check("map.json, plaza", map["plaza"], {"rect": "rect", "color": "color", "label": "string", "label_color": "color", "pool": "pair"})
 		for i in map["roads"].size():
@@ -396,6 +404,30 @@ func _validate_people() -> void:
 			if find_person(p["stand_in"]).is_empty() or p["stand_in"] == p.get("id"):
 				_fail(where, "stand_in \"%s\" should be someone else in people.json" % p["stand_in"])
 
+func _validate_goods() -> void:
+	if goods.has("bread") and goods["bread"].has("market"):
+		_fail("goods.json", "bread has its own rules (economy.json, bread): it should not have a \"market\" block")
+	if not goods.has("bread"):
+		_fail("goods.json", "there must be a good \"bread\"")
+	for id: String in goods:
+		if id.begins_with("_"):
+			continue
+		var where := "goods.json, \"%s\"" % id
+		if _check(where, goods[id], {"name": "string", "unit": "string", "unit_plural": "string", "normal_price": "int", "sold_at": "string", "market?": "dict", "lot?": "dict"}):
+			if int(goods[id]["normal_price"]) < 1:
+				_fail(where, "normal_price must be at least 1")
+			if not _stall_ids.has(goods[id]["sold_at"]):
+				_fail(where, "sold_at \"%s\" is not a stall in map.json" % goods[id]["sold_at"])
+			if goods[id].has("market"):
+				_check(where + ", market", goods[id]["market"], {
+					"per_person_per_day": "number", "supply_ratio": "number", "supply_variation": "number",
+					"min_price": "int", "max_price": "int", "hunger_relief?": "number", "cost_share": "number", "stall_price": "int"})
+			if goods[id].has("lot"):
+				if not goods[id].has("market"):
+					_fail(where, "a good sold in lots needs a \"market\" block")
+				_check(where + ", lot", goods[id]["lot"], {"units": "int", "price": "int", "bulk_share": "number"})
+
+
 func _validate_crowds() -> void:
 	if _check("crowds.json", crowds, {"attendant": "dict", "beggar": "dict"}):
 		if _check("crowds.json, attendant", crowds["attendant"], {"name": "string", "standing": "int", "tunic": "color", "offsets": "array"}):
@@ -409,9 +441,12 @@ func _validate_crowds() -> void:
 func _validate_economy() -> void:
 	if _check("economy.json", economy, {
 			"bread": "dict", "work": "dict", "survival": "dict",
-			"charity": "dict", "unrest": "dict", "employer_trust": "dict"}):
+			"charity": "dict", "unrest": "dict", "employer_trust": "dict", "market": "dict", "loans": "dict"}):
+		if _check("economy.json, loans", economy["loans"], {"lend": "array", "borrow_amounts": "array", "borrow_fee_share": "number", "borrow_days": "int", "security_share": "number", "grace_days": "int"}):
+			_check_list("economy.json, loans", "lend", economy["loans"]["lend"], {"amount": "int", "repay": "int", "days": "int"})
+		_check("economy.json, market", economy["market"], {"settle_hours": "array", "keep_for_bread": "int", "stall_radius": "number", "shelf_days": "number", "credit_markup": "number", "credit_days": "int", "keeper_wage": "int"})
 		_check("economy.json, bread", economy["bread"], {
-			"normal_price": "int", "min_price": "int", "max_price": "int",
+			"min_price": "int", "max_price": "int",
 			"loaves_per_person_per_day": "number", "supply_ratio": "number", "supply_variation": "number",
 			"grain_cost_per_loaf": "int", "expensive_at": "int", "hunger_relief": "number", "eat_when_hunger": "number", "loaves_to_keep": "int", "serve_minutes": "number", "errand_retry_minutes": "number", "front_wait_minutes": "number", "counter": "string", "deliveries": "array"})
 		var bread_cfg: Dictionary = economy["bread"]
