@@ -10,8 +10,9 @@ There is no win state: climb, trade, scheme or steal. The world supplies rules a
 
 ## About this project
 
-I'm a programmer, but not a game developer. This is a passion project that I'm building with the help of AI, and it's
-open source: have a look, try it, or borrow from it.
+I'm a programmer, but not a game developer, and this is a passion project. The vision and the design decisions are
+mine; AI does the hands-on coding, and helps me research the history and think ideas through. It's open source: have a
+look, try it, or borrow from it.
 
 ## Progress
 
