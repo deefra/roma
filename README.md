@@ -14,34 +14,34 @@ There is no win state: climb, trade, scheme or steal. The world supplies rules a
 
 ## Features
 
-### 🏛️ A living district
+### A living district
 - **19 named people** with homes, jobs, money, hunger and daily routines that vary from day to day.
 - A Forum, Senate House, great houses, tenements, bakery, market and river port.
 - People react to your standing: awe, respect, equality, scorn, or not seeing you at all.
 - Hunger brings beggars, unrest and protests.
 
-### 👁️ Reputation and memory
+### Reputation and memory
 - Crimes are **seen and heard**. Steal a loaf and word spreads at home, at the counter and in the street.
 - People treat you by what they know of you, and some will refuse to trade.
 - Memories fade with time.
 
-### 🤝 Favours and patronage
+### Favours and patronage
 - Neighbours ask for a loaf, a few coins or a hand. **Saying no costs nothing;** breaking a promise does.
 - Those you help owe you one: ask them to keep quiet, or to speak well of you.
 - Join a great man's **morning reception** until he knows your face, then become his client.
 
-### 📦 Work
+### Work
 - Carry crates yourself, or let the hours pass for the same pay.
 - Doing it yourself brings events on the road: robbers, tips, messages, tempting offers.
 - Your employer's trust in you rises and falls with how you work.
 
-### 🍞 Economy
+### Economy
 - **Bread needs grain.** Boats bring it up the Tiber, fewer in winter. No grain, no bread.
 - Prices follow supply and demand, and stall keepers can only stock what they can afford.
 - **Money comes from somewhere:** wages from real purses, rent to your landlord, estate income for the great.
 - Save up to buy goods wholesale, sell them on, offer credit, own a stall, lend and borrow.
 
-### ⚖️ Politics (a first taste)
+### Politics (a first taste)
 - A senator can push a grain law and watch what it does to the streets. People remember who did it.
 - Not reachable as the Poor Citizen yet.
 
