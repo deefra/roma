@@ -1,5 +1,7 @@
 # Roma: Sandbox of the Republic
 
+[Progress](#progress) · [Screenshots](#screenshots) · [Features](#features) · [Play it](#play-it) · [Controls](#controls) · [History](#history) · [Project layout](#project-layout)
+
 **An open-ended life simulation set in the late Roman Republic, made with Godot 4.**
 
 You are born into a social class and live in a small district of Rome that notices and remembers what you do.
@@ -34,8 +36,6 @@ The order may change as the game is playtested.
 ---
 
 ![The district: Forum, Senate House, great houses, tenements, market and the Tiber](docs/screenshots/overview.png)
-
-[Progress](#progress) · [Screenshots](#screenshots) · [Features](#features) · [Play it](#play-it) · [Controls](#controls) · [History](#history) · [Project layout](#project-layout)
 
 ---
 
