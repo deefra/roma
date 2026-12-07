@@ -18,6 +18,7 @@ var patron_asks: PatronAskTalk
 var call_ins: CallInTalk
 var stalls: StallTalk
 var wholesale: WholesaleTalk
+var grain: GrainTalk
 var _providers: Array[TalkProvider] = []
 
 
@@ -32,7 +33,8 @@ func _init(game: Main) -> void:
 	call_ins = CallInTalk.new(game)
 	stalls = StallTalk.new(game)
 	wholesale = WholesaleTalk.new(game)
-	_providers = [bread, stalls, wholesale, work, street, client, favours, patron_asks, call_ins]
+	grain = GrainTalk.new(game)
+	_providers = [bread, stalls, wholesale, grain, work, street, client, favours, patron_asks, call_ins]
 
 
 ## How someone treats the player: set by the difference in standing, then

@@ -17,6 +17,7 @@ extends Node2D
 ##   followers.gd       angry protesters following the player
 ##   senate_menu.gd     speaking in the Senate for a law
 ##   dev_tools.gd       the playtesting panel (` key)
+##   dev_screen.gd      the ledger screen: stocks, money and a log (F1)
 ##
 ## Where things live:
 ##   data/*.json        content: people, prices, laws, text, calendar, map
@@ -67,6 +68,7 @@ const STATUS_REFRESH_SECONDS := 0.15
 var _status_age := 1.0
 ## The dev tools panel (` key), if dev_tools is on in settings.json.
 var dev_tools: DevTools = null
+var dev_screen: DevScreen
 ## The arrow over where to go during a shift worked by hand.
 var work_marker: WorkMarker = null
 
@@ -100,6 +102,10 @@ func _ready() -> void:
 	if Content.settings.get("dev_tools", false):
 		dev_tools = DevTools.new(self)
 		$UI.add_child(dev_tools)
+		# Lets the ledger be a real window of its own, not a box inside the game's.
+		get_tree().root.gui_embed_subwindows = false
+		dev_screen = DevScreen.new(self)
+		$UI.add_child(dev_screen)
 
 
 ## When the game closes, let go of the town (see TownLife.close).
@@ -131,7 +137,9 @@ func _enter_world(new_state: GameState, positions: Dictionary) -> void:
 	spawner.spawn_npcs(positions)
 	refresh_crowds()
 	town = TownLife.new(state, city_map, npc_nodes, people_layer)
-	town.message.connect(func(text: String) -> void: hud.toast(text, 5.0))
+	town.message.connect(func(text: String) -> void:
+		hud.toast(text, 5.0)
+		Journal.event(state, text))
 	town.work_event.connect(func(title: String, text: String, options: Array, leave_label: String, on_leave: Callable) -> void:
 		dialogue.open(title if title != "" else Content.say("game.road_title"), text, options, leave_label, on_leave))
 

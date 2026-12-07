@@ -45,6 +45,7 @@
 			"tunic": "#8b6b4a",
 			"stripe": "",
 			"spawn": [650, 765],
+			"home": "insula_2",
 			"description": "A free citizen of modest means. You can vote, but nobody important cares what you think. Work hard and find patrons."
 		},
 		{
@@ -58,6 +59,7 @@
 			"tunic": "#7d7770",
 			"stripe": "",
 			"spawn": [250, 765],
+			"home": "insula_1",
 			"description": "You live in a crowded tenement and count every coin. The powerful will ignore you, their attendants will push you away, and rising bread prices hit you first."
 		}
 	]

@@ -4,10 +4,9 @@ extends RefCounted
 ## how hunger and unrest feed into each other. Numbers come from data/economy.json.
 ##
 ## How the bread market works:
-## - In the small hours the baker bakes for the expected demand, if he can
-##   afford the grain. The bread waits in the bakery (the bread state's in_store).
+## - In the small hours the bakery makes bread from its recipe (production.gd).
+##   The bread waits in the bakery (the bread state's in_store).
 ## - He carries it to the counter in batches (deliveries, see town_life.gd).
-## - The day's price depends on how scarce bread is.
 ## - Everyone, NPCs and player alike, buys from the counter (the bread state's stock).
 ##   When the day's bread runs out, nobody else eats bread that day.
 ## - Laws can change supply and price for some days ("measures").
@@ -38,7 +37,7 @@ static func new_day(state: GameState) -> void:
 		m["days_left"] = int(m["days_left"]) - 1
 	state.measures = state.measures.filter(func(m: Dictionary) -> bool: return int(m["days_left"]) > 0)
 
-	bake(state)
+	Production.new_day(state)
 	Market.new_day(state)
 
 	if is_bread_expensive(state):
@@ -46,34 +45,9 @@ static func new_day(state: GameState) -> void:
 		state.player.popularity = maxi(0, state.player.popularity - loss)
 
 
-## The baker bakes the day's bread and sets the price.
-static func bake(state: GameState) -> void:
-	var bread: Dictionary = Content.economy["bread"]
-	var demand := expected_demand(state)
-	var variation := float(bread["supply_variation"])
-	var supply := roundi(demand * float(bread["supply_ratio"]) * (1.0 + randf_range(-variation, variation)) * _supply_multiplier(state))
-	var baker := baker_record(state)
-	if baker != null:
-		var cost := int(bread["grain_cost_per_loaf"])
-		if cost > 0:
-			supply = mini(supply, baker.money / cost)
-		baker.money -= supply * cost
-	state.bread().made = maxi(supply, 0)
-	# Yesterday's leftovers are stale; today's bread waits in the bakery.
-	state.bread().stock = 0
-	state.bread().in_store = state.bread().made
-	state.bread().deliveries_made = 0
-	state.bread().price = _price(demand, state.bread().made, _price_multiplier(state))
-
-
-## Sets today's price again from today's baking and the laws in force.
-static func reprice(state: GameState) -> void:
-	state.bread().price = _price(expected_demand(state), state.bread().made, _price_multiplier(state))
-
-
 ## Loaves the district would eat in a day: everyone named, plus the player.
 static func expected_demand(state: GameState) -> float:
-	return (state.npcs.size() + 1) * float(Content.economy["bread"]["loaves_per_person_per_day"])
+	return Production.expected_demand(state, "bread")
 
 
 ## A law takes effect on the market at once, and for some days after.
@@ -86,11 +60,14 @@ static func add_measure(state: GameState, law_id: String, market: Dictionary) ->
 		"price_multiply": float(market.get("price_multiply", 1.0)),
 		"goods": market.get("goods", ["bread"]),
 	})
-	if (market.get("goods", ["bread"]) as Array).has("bread"):
-		state.bread().stock = roundi(state.bread().stock * supply_mult)
-		state.bread().in_store = roundi(state.bread().in_store * supply_mult)
-		state.bread().made = roundi(state.bread().made * supply_mult)
-		state.bread().price = _price(expected_demand(state), state.bread().made, _price_multiplier(state))
+	for b: BusinessState in state.businesses.values():
+		for good: String in b.goods:
+			if (market.get("goods", ["bread"]) as Array).has(good):
+				var g := b.goods[good]
+				g.stock = roundi(g.stock * supply_mult)
+				g.in_store = roundi(g.in_store * supply_mult)
+				g.made = roundi(g.made * supply_mult)
+	Production.reprice(state)
 	Market.reprice_all(state)
 
 
@@ -119,6 +96,8 @@ static func put_on_counter(state: GameState, loaves: int) -> void:
 	var n := mini(loaves, state.bread().in_store)
 	state.bread().in_store -= n
 	state.bread().stock += n
+	if n > 0:
+		Journal.goods(state, "%d loaves carried to the counter (%d on sale)" % [n, state.bread().stock])
 
 
 ## Sells one loaf, paid by `payer`. Returns false if sold out or they can't pay.
@@ -131,6 +110,7 @@ static func sell_loaf(state: GameState, payer: Character) -> bool:
 		payer.money -= state.bread().price
 		if baker != null:
 			baker.money += state.bread().price
+		Journal.money(state, payer, baker, state.bread().price, "a loaf")
 	return true
 
 
@@ -142,6 +122,7 @@ static func pay_for_loaf(state: GameState, payer: Character) -> bool:
 	var baker := baker_record(state)
 	if baker != null:
 		baker.money += state.bread().price
+	Journal.money(state, payer, baker, state.bread().price, "a loaf already taken")
 	return true
 
 
@@ -153,18 +134,9 @@ static func is_bread_expensive(state: GameState) -> bool:
 	return state.bread().price >= int(Content.economy["bread"]["expensive_at"])
 
 
-## The person whose job is "baker", or null.
+## The person who runs the business that sells bread, or null.
 static func baker_record(state: GameState) -> Character:
-	for c: Character in state.npcs.values():
-		if c.job == "baker":
-			return c
-	return null
-
-
-static func _price(demand: float, supply: int, multiplier: float) -> int:
-	var bread: Dictionary = Content.economy["bread"]
-	var scarcity := demand / maxf(float(supply), 1.0)
-	return clampi(roundi(float(Content.goods["bread"]["normal_price"]) * scarcity * multiplier), int(bread["min_price"]), int(bread["max_price"]))
+	return Production.keeper_of(state, Production.seller_for(state, "bread"))
 
 
 ## How much the laws in force multiply the supply of a good by (1.0 for none).

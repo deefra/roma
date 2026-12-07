@@ -273,9 +273,9 @@ func _draw() -> void:
 		for k in 3:
 			draw_circle(bubble.position + Vector2(3.5 + k * 3.5, 4.5), 0.9, Color("#5a4a30"))
 	if _show_name:
-		var p := Vector2(-70, -26)
-		draw_string_outline(f, p, record.name, HORIZONTAL_ALIGNMENT_CENTER, 140, 11, 4, Color.BLACK)
-		draw_string(f, p, record.name, HORIZONTAL_ALIGNMENT_CENTER, 140, 11, Color.WHITE)
+		var p := Vector2(-100, -26)
+		draw_string_outline(f, p, record.name, HORIZONTAL_ALIGNMENT_CENTER, 200, 11, 4, Color.BLACK)
+		draw_string(f, p, record.name, HORIZONTAL_ALIGNMENT_CENTER, 200, 11, Color.WHITE)
 	if show_info and info_text != "":
 		var p := Vector2(-90, 24)
 		draw_string_outline(f, p, info_text, HORIZONTAL_ALIGNMENT_CENTER, 180, 9, 3, Color.BLACK)

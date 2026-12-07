@@ -160,6 +160,17 @@
 		"left": "\"You'll have {owed} in {days} days. You have my word.\""
 	},
 
+	"grain": {
+		"today": "\n\nGrain today: {price} a modius. About {store} modii in the store.",
+		"thin": "\"The store is getting thin,\" he says. \"I have to ask more.\"",
+		"none": "\"Not a grain left until a boat comes in.\"",
+		"unloading": "A boat is in, and the porters are bringing its grain up from the river.",
+		"next_soon": "\"There should be a boat by tomorrow.\"",
+		"next_days": "\"I look for the next boat in {days} days.\"",
+		"lean": "\"Few ships put out in winter,\" he adds.",
+		"boat_in": "A grain boat has tied up at the river.",
+		"none_for": "Word goes round that {business} could get no grain today."
+	},
 	"wholesale": {
 		"intro": "\n\nThe warehouse is stacked with goods that came up the river. Publius sells them by the lot, never less.",
 		"buy": "Buy a lot of {good}: {count} {units} ({price})",
@@ -167,11 +178,17 @@
 		"bought": "You pay {price} and take a lot of {count} {units} of {good}. Sell them to the stall keepers for more than you paid."
 	},
 
+	"rent": {
+		"owed": "You could not pay all your rent. You owe {who} {owed}.",
+		"status": "Rent owed to {who}: {owed}"
+	},
+
 	"work": {
+		"no_coin": "\n\n\"I would take you on, but I have not the coin to pay you today.\"",
 		"always_hiring": "\n\nThey are always looking for strong backs to unload crates.",
 		"too_grand": "\n\n\"Surely a person of your standing isn't looking for stall work?\"",
-		"by_hand": "Work a shift: carry the crates yourself ({low}-{high} asses)",
-		"by_itself": "Work a shift: let the hours pass ({low}-{high} asses)",
+		"by_hand": "Work a shift: carry the crates yourself ({low} to {high})",
+		"by_itself": "Work a shift: let the hours pass ({low} to {high})",
 		"hauling": "Hauling crates",
 		"hauled": "You haul crates for a few hours. {who} pays you {pay}.",
 		"paid_via": "{agent}, for {employer},",

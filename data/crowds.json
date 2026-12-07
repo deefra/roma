@@ -10,6 +10,7 @@
 		"offsets": [[-20, 6], [20, 6]],
 		"_offsets_note": "Where attendants walk, relative to their master."
 	},
+	"porter": { "name": "Porter", "standing": 8, "tunic": "#8a7458", "count": 3, "speed": 40 },
 	"beggar": {
 		"_note": "Number of beggars = min + one more for every 'price_step' asses that bread costs above its normal price, up to max.",
 		"name": "Beggar",

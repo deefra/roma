@@ -38,6 +38,9 @@ func handle(event: InputEvent) -> void:
 	if key.keycode == KEY_QUOTELEFT and main.dev_tools != null:
 		main.dev_tools.visible = not main.dev_tools.visible
 		return
+	if key.keycode == KEY_F1 and main.dev_screen != null:
+		main.dev_screen.toggle()
+		return
 	if main.time_flow.is_skipping():
 		return
 	match key.keycode:

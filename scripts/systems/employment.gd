@@ -26,6 +26,11 @@ static func mood(state: GameState, employer_id: String) -> String:
 	return "low" if t < float(_cfg()["low_at"]) else "normal"
 
 
+## Whether he has the coin for a shift's pay, at the most it can come to.
+static func can_pay(_state: GameState, employer: Character) -> bool:
+	return employer.money >= int(Content.economy["work"]["pay"][1])
+
+
 ## Whether he takes the player on today. The same answer all day (worked out
 ## from him and the date), and after loading a save.
 static func willing(state: GameState, employer_id: String) -> bool:

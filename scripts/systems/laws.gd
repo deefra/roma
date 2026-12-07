@@ -22,10 +22,13 @@ static func enact(state: GameState, law: Dictionary) -> String:
 	if state.player.money < cost:
 		return Content.say("senate.cannot_afford", {"law": law["name"]})
 	state.player.money -= cost
+	Journal.money(state, state.player, null, cost, "the cost of %s" % law["name"])
 
 	var fx: Dictionary = law["effects"]
 	var p := state.player
 	p.money += int(fx.get("money", 0))
+	Journal.money(state, null, p, int(fx.get("money", 0)), "from %s" % law["name"])
+	Journal.event(state, "You pass the law: %s" % law["name"], p)
 	p.standing = clampi(p.standing + int(fx.get("standing", 0)), 0, 100)
 	p.popularity = clampi(p.popularity + int(fx.get("popularity", 0)), 0, 100)
 	state.unrest = clampi(state.unrest + int(fx.get("unrest", 0)), 0, 100)

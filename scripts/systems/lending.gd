@@ -38,6 +38,7 @@ static func lend(state: GameState, keeper: Character, option: Dictionary) -> boo
 		return false
 	state.player.money -= amount
 	keeper.money += amount
+	Journal.money(state, state.player, keeper, amount, "your loan to them")
 	state.player.ledger.append({
 		"debtor": keeper.id, "good": "", "units": 0, "kind": "loan",
 		"owed": int(option["repay"]), "due_day": state.clock.day_index() + int(option["days"]), "overdue": false,
@@ -86,6 +87,7 @@ static func borrow(state: GameState, amount: int) -> bool:
 		return false
 	lender.money -= amount
 	state.player.money += amount
+	Journal.money(state, lender, state.player, amount, "a loan to you")
 	state.player.debts.append({"lender": lender.id, "owed": owed_for(amount), "due_day": state.clock.day_index() + int(cfg()["borrow_days"]), "defaulted": false, "incident": ""})
 	return true
 
@@ -100,6 +102,7 @@ static func repay(state: GameState) -> int:
 		d["owed"] = int(d["owed"]) - pay
 		paid += pay
 		var lender: Character = state.npcs.get(d["lender"])
+		Journal.money(state, state.player, lender, pay, "paying your debt")
 		if lender != null:
 			lender.money += pay
 			if int(d["owed"]) <= 0 and d.get("incident", "") != "":
@@ -126,6 +129,7 @@ static func new_day(state: GameState) -> Array[String]:
 		d["owed"] = int(d["owed"]) - pay
 		if lender != null:
 			lender.money += pay
+		Journal.money(state, state.player, lender, pay, "a debt falling due")
 		if int(d["owed"]) <= 0:
 			continue
 		if today - int(d["due_day"]) < int(cfg()["grace_days"]):
@@ -144,5 +148,6 @@ static func new_day(state: GameState) -> Array[String]:
 				d["owed"] = int(d["owed"]) - take
 				if lender != null:
 					lender.money += take
+				Journal.money(state, "till:" + good, lender, take, "seized for your debt")
 	state.player.debts = state.player.debts.filter(func(d: Dictionary) -> bool: return int(d["owed"]) > 0)
 	return told

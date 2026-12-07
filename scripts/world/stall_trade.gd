@@ -2,7 +2,9 @@ class_name StallTrade
 extends RefCounted
 ## The townspeople buying at the stalls through the day (GAME_DESIGN.md 8.4).
 ## At a few set hours (economy.json, market) each named person may buy a unit
-## of each good, if its keeper is at his stall and they have money to spare.
+## of each good, if they have money to spare, and some people passing through
+## buy too. If its keeper is not at his stall
+## at that hour, the customers come back when he is, the same day.
 ## They are not shown walking to the stall yet (SIMPLIFIED).
 ## Part of TownLife. What a stall holds and charges is in systems/market.gd.
 
@@ -24,7 +26,7 @@ func check() -> void:
 			due += 1
 	for good in Market.traded():
 		var g := state.goods[good]
-		while g.deliveries_made < due:
+		while g.deliveries_made < due and is_open(good):
 			_buy_round(good, g.deliveries_made)
 			g.deliveries_made += 1
 
@@ -61,3 +63,6 @@ func _buy_round(good: String, round_index: int) -> void:
 			continue
 		if Market.wants_one(state, good, c, round_index):
 			Market.sell_one(state, good, c)
+	for i in Market.passers_wanting(state, good, round_index):
+		if not Market.sell_to_passer(state, good):
+			break

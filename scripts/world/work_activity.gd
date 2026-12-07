@@ -23,7 +23,14 @@ func start(p: Person, act: Activity) -> void:
 ## A finished working day is paid.
 func finish(p: Person, act: Activity) -> void:
 	if act.hired:
-		p.record.money += int(Content.jobs.get(p.record.job, {}).get("wage", 0))
+		var wage := int(Content.jobs.get(p.record.job, {}).get("wage", 0))
+		# From the employer's purse if there is one, otherwise from outside.
+		var employer: Character = town.state.npcs.get(Content.find_person(p.record.id).get("employer", ""))
+		if employer != null:
+			wage = mini(wage, employer.money)
+			employer.money -= wage
+		p.record.money += wage
+		Journal.money(town.state, employer, p.record, wage, "a day's wage")
 		p.carrying = false
 
 

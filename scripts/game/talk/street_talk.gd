@@ -24,6 +24,7 @@ func _give_coin(npc: Person) -> void:
 		main.conversations.talk(npc, Content.say("talk.nothing_to_give"))
 		return
 	player.money -= coin
+	Journal.money(main.state, player, null, coin, "alms to a beggar")
 	player.popularity = mini(100, player.popularity + int(charity["popularity_gain"]))
 	main.conversations.talk(npc, Content.say("talk.beggar_blesses"))
 

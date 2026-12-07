@@ -1,10 +1,10 @@
 class_name GoodState
 extends RefCounted
-## The state of one good in the district's market: today's price and how much
-## there is where. Which goods exist is in data/goods.json; every game has one
-## of these for each of them (GameState.goods). See systems/economy.gd.
+## The state of one good where it is sold: today's price and how much there is.
+## A stall's goods are in GameState.goods (systems/market.gd); a made good is in
+## the business that makes it (core/business_state.gd).
 
-## Today's price, in asses.
+## Today's price, in quarter-asses (systems/money.gd).
 var price := 0
 ## What is on sale now (on the counter or the stall).
 var stock := 0

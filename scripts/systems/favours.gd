@@ -144,6 +144,7 @@ static func repay_due(state: GameState, c: Character) -> int:
 	var amount := int(m["loan"])
 	c.money -= amount
 	state.player.money += amount
+	Journal.money(state, c, state.player, amount, "paying back your loan")
 	m["loan"] = 0
 	return amount
 

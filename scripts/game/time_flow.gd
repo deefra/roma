@@ -121,8 +121,11 @@ func pass_time(game_minutes: float, real_delta: float = 0.0) -> void:
 
 
 func start_new_day() -> void:
+	Journal.new_day(main.state)
 	Credit.new_day(main.state)
 	var told := Lending.new_day(main.state)
+	# Before the stalls are stocked, so rent comes out of yesterday's takings.
+	told.append_array(Incomes.new_day(main.state))
 	Economy.new_day(main.state)
 	Laws.new_day(main.state)
 	if main.town != null:
@@ -136,5 +139,6 @@ func start_new_day() -> void:
 func check_collapse() -> void:
 	var lost := Survival.collapse_if_starving(main.state.player)
 	if lost >= 0:
+		Journal.money(main.state, main.state.player, null, lost, "lost when you collapsed")
 		skip_time(Survival.collapse_minutes(), Content.say("time.collapsed"), func() -> void:
 			main.hud.toast(Content.say("time.woke_collapsed", {"lost": Money.text(lost)}), 5.0))

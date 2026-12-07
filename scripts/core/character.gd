@@ -65,12 +65,14 @@ var trust: Dictionary = {}
 ## the wholesaler (systems/market.gd). Only the player's is used.
 var carried: Dictionary = {}
 ## What people owe the player (systems/credit.gd): [{"debtor", "good", "units",
-## "owed" (asses still owed), "due_day", "overdue"}]. Only the player's is used.
+## "owed" (quarter-asses still owed), "due_day", "overdue"}]. Only the player's is used.
 var ledger: Array[Dictionary] = []
-## The stalls the player owns (systems/ownership.gd): good id -> asses in the till.
+## The stalls the player owns (systems/ownership.gd): good id -> quarter-asses in the till.
 var owned_stalls: Dictionary = {}
 ## What the player owes (systems/lending.gd): [{"lender", "owed", "due_day", "defaulted", "incident"}].
 var debts: Array[Dictionary] = []
+## Rent not yet paid, in quarter-asses (systems/incomes.gd).
+var rent_owed := 0
 ## What the player has done at work, by employer: id -> {"staged": times he staged a robbery}.
 var work_record: Dictionary = {}
 
@@ -92,6 +94,7 @@ static func from_station(player_name: String, station_data: Dictionary) -> Chara
 	c.money = int(station_data["money"])
 	c.tunic = station_data["tunic"]
 	c.stripe = station_data["stripe"]
+	c.home = station_data.get("home", "")
 	return c
 
 
@@ -157,6 +160,7 @@ func to_dict() -> Dictionary:
 	d["ledger"] = ledger.duplicate(true)
 	d["owned_stalls"] = owned_stalls.duplicate()
 	d["debts"] = debts.duplicate(true)
+	d["rent_owed"] = rent_owed
 	d["work_record"] = work_record.duplicate(true)
 	return d
 
@@ -204,6 +208,7 @@ static func from_dict(d: Dictionary) -> Character:
 		for employer: String in record:
 			if typeof(record[employer]) == TYPE_DICTIONARY:
 				c.work_record[employer] = {"staged": int(record[employer].get("staged", 0))}
+	c.rent_owed = int(d.get("rent_owed", 0))
 	return c
 
 

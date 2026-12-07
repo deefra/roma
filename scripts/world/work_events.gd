@@ -102,6 +102,7 @@ func _apply(effect: Dictionary) -> String:
 	match key:
 		"money":
 			state.player.money += int(effect[key])
+			Journal.money(state, null, state.player, int(effect[key]), "something on the road")
 		"trust":
 			Employment.add_trust(state, employer.id, float(effect[key]))
 		"lose_crate":

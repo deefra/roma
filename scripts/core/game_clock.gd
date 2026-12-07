@@ -46,6 +46,26 @@ func minute_of_day() -> float:
 	return fmod(minutes, MINUTES_PER_DAY)
 
 
+## The id (calendar.json) of the month it is now.
+func month_id() -> String:
+	var day_in_year := (start_day_of_year + day_index()) % _year_length()
+	for m: Dictionary in Content.calendar["months"]:
+		day_in_year -= int(m["days"])
+		if day_in_year < 0:
+			return m["id"]
+	return ""
+
+
+## The day of the month, 1 being the first.
+func day_of_month() -> int:
+	var day_in_year := (start_day_of_year + day_index()) % _year_length()
+	for m: Dictionary in Content.calendar["months"]:
+		if day_in_year < int(m["days"]):
+			break
+		day_in_year -= int(m["days"])
+	return day_in_year + 1
+
+
 ## Today's date, e.g. "12 Martius". (SIMPLIFIED, see calendar.json.)
 func date_text() -> String:
 	var day_in_year := (start_day_of_year + day_index()) % _year_length()

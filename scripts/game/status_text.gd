@@ -38,6 +38,9 @@ func text() -> String:
 		for dbt: Dictionary in c.debts:
 			owing.append(Content.say("status.debt_item", {"owed": Money.text(int(dbt["owed"])), "who": main.state.npcs[dbt["lender"]].name if main.state.npcs.has(dbt["lender"]) else "?", "day": int(dbt["due_day"]) + 1}))
 		text += "\n" + Content.say("status.debts", {"items": "; ".join(owing)})
+	var landlord := Incomes.landlord_of(main.state, c)
+	if c.rent_owed > 0 and landlord != null:
+		text += "\n" + Content.say("rent.status", {"who": landlord.name, "owed": Money.text(c.rent_owed)})
 	if not c.ledger.is_empty():
 		var debts: Array[String] = []
 		for e: Dictionary in c.ledger:

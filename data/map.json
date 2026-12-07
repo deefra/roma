@@ -22,6 +22,10 @@
 	"water": [
 		{ "rect": [0, 1262, 1800, 38], "color": "#4f86a8", "label": "The Tiber" }
 	],
+	"_quays": "Where boats tie up: landing is where porters pick up the load, boat is where the boat is drawn, on the water.",
+	"quays": [
+		{ "id": "grain_quay", "landing": [1350, 1244], "boat": [1350, 1278] }
+	],
 	"places": [
 		{ "id": "forum", "center": [900, 610], "radius": 150 }
 	],
@@ -37,13 +41,14 @@
 		{ "id": "domus_cornelii", "label": "Domus of the Cornelii", "rect": [1250, 60, 300, 230], "wall": "#e6dcc4", "roof": "#8c3b2e" },
 		{ "id": "domus_fabii", "label": "Domus of the Fabii", "rect": [1250, 370, 300, 230], "wall": "#e6dcc4", "roof": "#8c3b2e" },
 		{ "id": "temple_jupiter", "label": "Temple of Jupiter", "rect": [100, 100, 320, 260], "wall": "#f2efe6", "roof": "#6b7f8c" },
-		{ "id": "insula_1", "label": "Insula (tenement)", "rect": [100, 800, 240, 200], "wall": "#b59a78", "roof": "#6e5640" },
-		{ "id": "insula_2", "label": "Insula (tenement)", "rect": [380, 800, 240, 200], "wall": "#b59a78", "roof": "#6e5640" },
-		{ "id": "insula_3", "label": "Insula (tenement)", "rect": [100, 1060, 240, 180], "wall": "#a68b6a", "roof": "#5e4a36" },
-		{ "id": "insula_4", "label": "Insula (tenement)", "rect": [380, 1060, 240, 180], "wall": "#a68b6a", "roof": "#5e4a36" },
+		{ "id": "insula_1", "landlord": "marcus_cornelius", "label": "Insula (tenement)", "rect": [100, 800, 240, 200], "wall": "#b59a78", "roof": "#6e5640" },
+		{ "id": "insula_2", "landlord": "lucius_fabius", "label": "Insula (tenement)", "rect": [380, 800, 240, 200], "wall": "#b59a78", "roof": "#6e5640" },
+		{ "id": "insula_3", "landlord": "gaius_rufus", "label": "Insula (tenement)", "rect": [100, 1060, 240, 160], "wall": "#a68b6a", "roof": "#5e4a36" },
+		{ "id": "insula_4", "landlord": "gaius_rufus", "label": "Insula (tenement)", "rect": [380, 1060, 240, 160], "wall": "#a68b6a", "roof": "#5e4a36" },
 		{ "id": "bakery", "label": "Bakery", "rect": [900, 880, 90, 50], "wall": "#c9a36b", "roof": "#8a5a2b" },
 		{ "id": "market", "label": "Market", "rect": [1040, 880, 90, 50], "wall": "#c9a36b", "roof": "#8a5a2b" },
 		{ "id": "horrea", "label": "Horrea (warehouse by the river)", "rect": [770, 1050, 230, 130], "wall": "#b9a98a", "roof": "#7a5230" },
+		{ "id": "granary", "label": "Grain store", "rect": [1260, 1075, 180, 100], "wall": "#c4b28c", "roof": "#6f5a30" },
 		{ "id": "workshop", "label": "Cobbler", "rect": [720, 820, 90, 50], "wall": "#c9a36b", "roof": "#8a5a2b" },
 		{ "id": "domus_vettii", "label": "Domus of the Vettii", "rect": [1280, 830, 240, 180], "wall": "#e6dcc4", "roof": "#8c3b2e" }
 	]

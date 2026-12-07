@@ -26,13 +26,24 @@ func contribute(npc: Person, options: Array) -> String:
 				text += "\n\n" + String(work_lines["trust_" + mood]).replace("{name}", state.player.name)
 			if not Employment.willing(state, hiring_for.id):
 				text += "\n\n" + work_lines["refused"]
+			elif not Employment.can_pay(state, hiring_for):
+				text += Content.say("work.no_coin")
 			elif not town.player_work.active:
-				options.append({"label": Content.say("work.by_hand", {"low": int(pay[0]), "high": int(pay[1])}), "call": work_by_hand.bind(npc, hiring_for)})
-				options.append({"label": Content.say("work.by_itself", {"low": int(pay[0]), "high": int(pay[1])}), "call": work.bind(npc, hiring_for)})
+				options.append({"label": Content.say("work.by_hand", {"low": Money.text(int(pay[0])), "high": Money.text(int(pay[1]))}), "call": work_by_hand.bind(npc, hiring_for)})
+				options.append({"label": Content.say("work.by_itself", {"low": Money.text(int(pay[0])), "high": Money.text(int(pay[1]))}), "call": work.bind(npc, hiring_for)})
 		else:
 			text += Content.say("work.too_grand")
 
 	return text
+
+
+## The pay comes out of the employer's purse, as far as it goes. Returns it.
+func _pay_player(employer: Character, amount: int) -> int:
+	var pay := mini(amount, employer.money)
+	employer.money -= pay
+	main.state.player.money += pay
+	Journal.money(main.state, employer, main.state.player, pay, "wages")
+	return pay
 
 
 ## Who pays, as the conversation names him: the merchant himself, or the man
@@ -50,8 +61,8 @@ func _payer_text(npc: Person, employer: Character) -> String:
 func _begin_shift(employer: Character) -> int:
 	var work_cfg: Dictionary = Content.economy["work"]
 	var pay_range: Array = work_cfg["pay"]
-	var pay := randi_range(int(pay_range[0]), int(pay_range[1]))
-	if main.is_skipping() or main.town.player_work.active or not Employment.willing(main.state, employer.id):
+	var pay := Money.random_between(int(pay_range[0]), int(pay_range[1]))
+	if main.is_skipping() or main.town.player_work.active or not Employment.willing(main.state, employer.id) or not Employment.can_pay(main.state, employer):
 		return -1
 	var player := main.state.player
 	player.hunger = minf(100.0, player.hunger + float(work_cfg["hunger_cost"]))
@@ -74,8 +85,8 @@ func work(npc: Person, employer: Character = null) -> void:
 	main.town.player_work.start(main.player, employer, minutes)
 	main.skip_time(minutes, Content.say("work.hauling"), func() -> void:
 		main.town.player_work.stop(main.player)
-		player.money += pay
-		main.conversations.talk(npc, Content.say("work.hauled", {"who": _payer_text(npc, employer), "pay": Money.text(pay)})), float(work_cfg["auto_speed"]))
+		var got := _pay_player(employer, pay)
+		main.conversations.talk(npc, Content.say("work.hauled", {"who": _payer_text(npc, employer), "pay": Money.text(got)})), float(work_cfg["auto_speed"]))
 
 
 ## A shift of hauling crates that the player does by hand (GAME_DESIGN.md 8.3):
@@ -92,7 +103,7 @@ func work_by_hand(npc: Person, employer: Character = null) -> void:
 	main.dialogue.close()
 	var who := _payer_text(npc, employer)
 	main.town.player_work.start_by_hand(employer, float(work_cfg["hours"]) * 60.0, pay, func(paid: int, note: String) -> void:
-		player.money += paid
+		paid = _pay_player(employer, paid)
 		if paid > 0:
 			var delivered: int = main.town.player_work.delivered
 			main.conversations.talk(npc, Content.say("work.carried_one" if delivered == 1 else "work.carried_many", {"count": delivered, "who": who, "pay": Money.text(paid), "note": note}))

@@ -72,7 +72,7 @@ func _ownership_options(npc: Person, good: String, options: Array) -> String:
 	var till := Ownership.till(state, good)
 	if till > 0:
 		options.append({"label": Content.say("ownership.take", {"till": Money.text(till)}), "call": _take_takings.bind(npc, good)})
-	var deposit := mini(20, state.player.money)
+	var deposit := mini(int(Content.economy["market"]["till_deposit"]), state.player.money)
 	if deposit > 0:
 		options.append({"label": Content.say("ownership.put", {"amount": Money.text(deposit)}), "call": _deposit.bind(npc, good, deposit)})
 	var held := int(state.player.carried.get(good, 0))

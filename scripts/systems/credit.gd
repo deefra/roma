@@ -74,6 +74,7 @@ static func collect(state: GameState, c: Character) -> int:
 		var pay := mini(c.money, int(e["owed"]))
 		c.money -= pay
 		state.player.money += pay
+		Journal.money(state, c, state.player, pay, "paying what is owed to you")
 		e["owed"] = int(e["owed"]) - pay
 		e["overdue"] = int(e["owed"]) > 0
 		paid += pay

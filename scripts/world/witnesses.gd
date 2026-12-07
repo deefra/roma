@@ -65,6 +65,7 @@ func steal_bread(pos: Vector2) -> Dictionary:
 	state.bread().stock -= 1
 	Economy.eat_loaf(state.player)
 	state.incident_counter += 1
+	Journal.event(state, "You take a loaf from the counter without paying", state.player)
 	var baker := Economy.baker_record(state)
 	var memory := Memory.make("theft_%d" % state.incident_counter, "theft", "player", baker.id if baker != null else "", state.clock.day_index(), "saw")
 	var seen := witnesses_of(pos)

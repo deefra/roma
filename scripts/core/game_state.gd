@@ -10,18 +10,26 @@ extends RefCounted
 ## Fields added since then (favours, acquaintance, employer trust...) all load
 ## with a default when an older save lacks them, so the number has stayed 3.
 ## Bump it only when an old save could not be read at all.
-const SAVE_VERSION := 3
+## 4: money in quarter-asses. Version 3 saves are converted when loaded.
+const SAVE_VERSION := 4
 
 var clock: GameClock
 var player: Character
 ## Named NPCs by id. Their records persist: they earn, spend, eat and remember.
 var npcs: Dictionary = {}
 
-## The market: one GoodState for each good in data/goods.json, by good id
-## (see systems/economy.gd). Bread is the one that is made and sold so far.
+## The stalls: one GoodState for each good in data/goods.json with a "market"
+## block, by good id (see systems/market.gd).
 var goods: Dictionary[String, GoodState] = {}
+## The businesses that make goods, by id (see systems/production.gd). Bread is
+## made and held here.
+var businesses: Dictionary[String, BusinessState] = {}
 ## Laws affecting the market now: [{"law", "days_left", "supply_multiply", "price_multiply"}].
 var measures: Array[Dictionary] = []
+
+## What happened, for the dev screen (core/journal.gd). Not saved.
+var journal: Array[Dictionary] = []
+var money_at_dawn: Dictionary = {}
 
 var unrest := 0
 ## Days until another measure can be brought before the Senate.
@@ -51,20 +59,28 @@ static func new_game(player_name: String, station_id: String) -> GameState:
 	s.player = Character.from_station(player_name, Content.find_station(station_id))
 	s.player.hunger = float(Content.economy["survival"]["start_hunger"])
 	s._add_missing_npcs()
+	Journal.new_day(s)
 	s._add_missing_goods()
+	s._add_missing_businesses()
 	Patronage.draw_clients(s)
-	Economy.bake(s)
+	Production.new_day(s)
 	return s
 
 
 ## Creates records for people in people.json that this game doesn't have yet.
 ## Lets new people added to the data appear in older saves.
 func _add_missing_goods(saved: Dictionary = {}) -> void:
-	for id: String in Content.goods:
-		var normal := int(Content.goods[id]["normal_price"])
-		goods[id] = GoodState.from_dict(saved.get(id, {}), normal)
-		if not saved.has(id) and Content.goods[id].has("market"):
+	for id in Market.traded():
+		goods[id] = GoodState.from_dict(saved.get(id, {}), int(Content.goods[id]["normal_price"]))
+		if not saved.has(id):
 			Market.stock_up(self, id)
+
+
+## Sets up the businesses of businesses.json. `old_goods` is where saves from
+## before businesses existed kept what is now a business's stock.
+func _add_missing_businesses(saved: Dictionary = {}, old_goods: Dictionary = {}) -> void:
+	for entry: Dictionary in Content.businesses:
+		businesses[entry["id"]] = BusinessState.from_dict(entry, saved.get(entry["id"], {"goods": old_goods}))
 
 
 func _add_missing_npcs() -> void:
@@ -83,15 +99,18 @@ func prune_flags() -> void:
 			flags.erase(key)
 
 
-## The state of bread, the good most of the game is about so far.
+## The bread on sale: price and stock at the business that sells it.
 func bread() -> GoodState:
-	return goods["bread"]
+	return Production.seller_for(self, "bread").goods["bread"]
 
 
 func to_dict() -> Dictionary:
 	var goods_data := {}
 	for id: String in goods:
 		goods_data[id] = goods[id].to_dict()
+	var business_data := {}
+	for id: String in businesses:
+		business_data[id] = businesses[id].to_dict()
 	var npc_data := {}
 	for id: String in npcs:
 		npc_data[id] = npcs[id].to_dict()
@@ -102,6 +121,7 @@ func to_dict() -> Dictionary:
 		"npcs": npc_data,
 		"city": {
 			"goods": goods_data,
+			"businesses": business_data,
 			"measures": measures.duplicate(true),
 			"unrest": unrest,
 			"law_cooldown_days": law_cooldown_days,
@@ -115,9 +135,14 @@ func to_dict() -> Dictionary:
 static func from_dict(d: Dictionary) -> GameState:
 	if typeof(d.get("player")) != TYPE_DICTIONARY:
 		return null
+	if int(d.get("save_version", SAVE_VERSION)) == 3:
+		d = _in_quarters(d)
 	var s := GameState.new()
 	s.clock = GameClock.from_dict(d.get("clock", {}))
 	s.player = Character.from_dict(d["player"])
+	if s.player.home == "":
+		# Saves from before rent: the player lives where their station does.
+		s.player.home = Content.find_station(s.player.station).get("home", "")
 	var npc_data: Dictionary = d.get("npcs", {})
 	for id: String in npc_data:
 		s.npcs[id] = Character.from_dict(npc_data[id])
@@ -129,6 +154,7 @@ static func from_dict(d: Dictionary) -> GameState:
 		goods_data["bread"] = {"price": city["bread_price"], "stock": city.get("bread_stock", 0), "made": city.get("bread_baked", 0),
 			"in_store": city.get("bread_in_bakery", 0), "deliveries_made": city.get("bread_deliveries_made", 0)}
 	s._add_missing_goods(goods_data)
+	s._add_missing_businesses(city.get("businesses", {}), goods_data)
 	for m: Variant in city.get("measures", []):
 		if typeof(m) == TYPE_DICTIONARY:
 			s.measures.append({
@@ -147,3 +173,31 @@ static func from_dict(d: Dictionary) -> GameState:
 	if not s.flags.has(Patronage.DRAWN_FLAG):
 		Patronage.draw_clients(s)
 	return s
+
+
+## A copy of a version 3 save, which counted money in whole asses, with every
+## sum turned into quarter-asses.
+static func _in_quarters(old: Dictionary) -> Dictionary:
+	var d := old.duplicate(true)
+	var people: Array = [d.get("player", {})]
+	people.append_array(d.get("npcs", {}).values())
+	for c: Dictionary in people:
+		_scale(c, "money")
+		for list: String in ["ledger", "debts"]:
+			for entry: Dictionary in c.get(list, []):
+				_scale(entry, "owed")
+		var tills: Dictionary = c.get("owned_stalls", {})
+		for good: String in tills:
+			_scale(tills, good)
+		for m: Dictionary in c.get("memories", []):
+			_scale(m, "loan")
+	var city: Dictionary = d.get("city", {})
+	_scale(city, "bread_price")
+	for good: Dictionary in city.get("goods", {}).values():
+		_scale(good, "price")
+	return d
+
+
+static func _scale(d: Dictionary, key: String) -> void:
+	if d.has(key):
+		d[key] = Money.of(float(d[key]))

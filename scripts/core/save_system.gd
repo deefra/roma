@@ -9,10 +9,18 @@ extends RefCounted
 ## temporary file first, and only a complete file replaces the old one. The
 ## previous save is kept as slot1.json.bak for one save.
 
-const SAVE_DIR := "user://saves/"
-const SAVE_FILE := "user://saves/slot1.json"
-const TEMP_FILE := "user://saves/slot1.json.tmp"
-const BACKUP_FILE := "user://saves/slot1.json.bak"
+## Where the save is kept. The automated tests point this elsewhere, so they
+## never touch the player's save.
+static var folder := "user://saves/"
+static var SAVE_FILE: String:
+	get:
+		return folder + "slot1.json"
+static var TEMP_FILE: String:
+	get:
+		return folder + "slot1.json.tmp"
+static var BACKUP_FILE: String:
+	get:
+		return folder + "slot1.json.bak"
 
 
 static func has_save() -> bool:
@@ -22,7 +30,7 @@ static func has_save() -> bool:
 ## positions: id -> [x, y] for the player ("player") and named NPCs.
 ## Returns "" on success, or a description of what went wrong.
 static func save_game(state: GameState, positions: Dictionary) -> String:
-	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
+	DirAccess.make_dir_recursive_absolute(folder)
 	var data := state.to_dict()
 	data["positions"] = positions
 	var f := FileAccess.open(TEMP_FILE, FileAccess.WRITE)
@@ -50,7 +58,7 @@ static func load_game() -> Dictionary:
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE_FILE))
 	if typeof(data) != TYPE_DICTIONARY:
 		return {"error": "the save file is damaged"}
-	if int(data.get("save_version", 0)) != GameState.SAVE_VERSION:
+	if not [3, GameState.SAVE_VERSION].has(int(data.get("save_version", 0))):
 		return {"error": "the save file is from a different version of the game"}
 	var state := GameState.from_dict(data)
 	if state == null:

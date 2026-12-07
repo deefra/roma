@@ -52,6 +52,8 @@ func _ready() -> void:
 	_info.add_theme_font_size_override("font_size", 13)
 	box.add_child(_info)
 
+	_buttons(box, 1, [["Ledger screen: stocks, money, log (F1)", func() -> void: _main.dev_screen.toggle()]])
+
 	_section(box, "Time speed")
 	_buttons(box, 4, [
 		["x1", func() -> void: _main.time_speed = 1.0],
@@ -95,7 +97,7 @@ func _ready() -> void:
 
 	_section(box, "Player")
 	_buttons(box, 2, [
-		["+100 asses", func() -> void: _player().money += 100],
+		["+100 asses", func() -> void: _player().money += Money.of(100)],
 		["Lose all money", func() -> void: _player().money = 0],
 		["Not hungry", func() -> void: _player().hunger = 0.0],
 		["Very hungry (90)", func() -> void: _player().hunger = 90.0],
@@ -139,7 +141,7 @@ func _ready() -> void:
 		["Prices back to normal", func() -> void: Market.new_day(_main.state)],
 		["Keepers +100 asses", func() -> void:
 			for id in Market.traded():
-				Market.keeper_record(_main.state, id).money += 100],
+				Market.keeper_record(_main.state, id).money += Money.of(100)],
 		["Keepers have 0 asses", func() -> void:
 			for id in Market.traded():
 				Market.keeper_record(_main.state, id).money = 0],
@@ -153,7 +155,7 @@ func _ready() -> void:
 				_player().owned_stalls[id] = 0])
 	economy_buttons.append(["Tills +50 asses", func() -> void:
 		for id: String in _player().owned_stalls:
-			_player().owned_stalls[id] = int(_player().owned_stalls[id]) + 50])
+			_player().owned_stalls[id] = int(_player().owned_stalls[id]) + Money.of(50)])
 	economy_buttons.append(["Your debts: overdue past grace", func() -> void:
 		for dbt: Dictionary in _player().debts:
 			dbt["due_day"] = _main.state.clock.day_index() - int(Content.economy["loans"]["grace_days"])
@@ -165,12 +167,27 @@ func _ready() -> void:
 	economy_buttons.append(["Drop what you carry", func() -> void: _player().carried.clear()])
 	_buttons(box, 2, economy_buttons)
 
+	_section(box, "Grain")
+	_buttons(box, 2, [
+		["Grain boat now", _boat_now],
+		["Empty the grain store", _set_grain.bind(0.0)],
+		["Grain store nearly empty", _set_grain.bind(5.0)],
+		["Grain store full", _set_grain.bind(120.0)],
+		["Baker buys grain now", func() -> void:
+			for b: BusinessState in _main.state.businesses.values():
+				if Production.restock(_main.state, b) == Production.Restock.NOTHING:
+					_main.hud.toast("No grain to be had, or no money for it.", 2.5)],
+		["Bake as at dawn", func() -> void:
+			Production.new_day(_main.state)
+			_main.hud.toast("The bakery bakes again from its shelves.", 2.5)],
+	])
+
 	_section(box, "City")
 	_buttons(box, 2, [
 		["Bake fresh bread", _bake_and_deliver],
 		["End law effects", func() -> void:
 			_main.state.measures.clear()
-			Economy.reprice(_main.state)
+			Production.reprice(_main.state)
 			_bake_and_deliver()],
 		["Unrest to 0", func() -> void:
 			_main.state.unrest = 0
@@ -206,6 +223,9 @@ func _process(_delta: float) -> void:
 	_info.text = "%s, hour %d   speed x%d\nBread %s: %d on counter, %d in bakery   unrest %d" % [
 		s.clock.date_text(), s.clock.hour(), int(_main.time_speed),
 		Money.text(s.bread().price), s.bread().stock, s.bread().in_store, s.unrest]
+	for b: BusinessState in s.businesses.values():
+		for good: String in Shipments.dealt(b):
+			_info.text += "\nGrain %s: %d in store, %d at the quay, days to the next boat: %d" % [Money.text(b.goods[good].price), int(Shipments.stored(b, good)), int(Shipments.afloat(b, good)), Shipments.days_to_boat(s, b, good)]
 	for id in Market.traded():
 		var g := s.goods[id]
 		var keeper := Market.keeper_record(s, id)
@@ -219,9 +239,25 @@ func _process(_delta: float) -> void:
 ## baker's money stay as they are.
 func _bake_and_deliver() -> void:
 	var s: GameState = _main.state
-	var n := roundi(Economy.expected_demand(s) * float(Content.economy["bread"]["supply_ratio"]))
+	var n := roundi(Economy.expected_demand(s) * float(Content.goods["bread"]["demand"]["supply_ratio"]))
 	s.bread().stock += n
 	_main.hud.toast("%d fresh loaves on the counter (%d now)." % [n, s.bread().stock], 3.0)
+
+
+func _boat_now() -> void:
+	for b: BusinessState in _main.state.businesses.values():
+		for good: String in Shipments.dealt(b):
+			if Shipments.arrive(_main.state, b, good):
+				_main.hud.toast(Content.say("grain.boat_in"), 2.5)
+			else:
+				_main.hud.toast("No boat: the store is full, or the dealer has no money.", 3.0)
+
+
+func _set_grain(amount: float) -> void:
+	for b: BusinessState in _main.state.businesses.values():
+		for good: String in Shipments.dealt(b):
+			b.inputs[good] = amount
+			Shipments.reprice(_main.state, b, good)
 
 
 ## Sets how much of each stalled good was brought in today, and prices it again.

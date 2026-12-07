@@ -19,6 +19,7 @@ extends RefCounted
 ##   witnesses.gd      who sees or hears a theft, and who hears of a law
 ##   gossip.gd         news passing at home, at the counter and in the street
 ##   stall_trade.gd    the townspeople buying at the stalls
+##   porters.gd        grain boats, and porters carrying goods across the map
 ##   asks.gd           people calling out to the player for a favour
 ##   escorts.gd        what a great man asks at his reception: the escort, "come tomorrow"
 ##   player_work.gd    the player's work shift, by hand or by itself
@@ -51,6 +52,7 @@ var receptions: Receptions
 var info: InfoOverlay
 var bread: BreadCounter
 var stalls: StallTrade
+var porters: Porters
 var protests: Protests
 var witnesses: Witnesses
 var gossip: Gossip
@@ -73,6 +75,7 @@ func _init(game_state: GameState, city: CityMap, npc_nodes: Dictionary, people_l
 	info = InfoOverlay.new(self)
 	bread = BreadCounter.new(self)
 	stalls = StallTrade.new(self)
+	porters = Porters.new(self)
 	protests = Protests.new(self)
 	witnesses = Witnesses.new(self)
 	gossip = Gossip.new(self)
@@ -92,6 +95,9 @@ func close() -> void:
 	info = null
 	bread = null
 	stalls = null
+	if porters != null:
+		porters.close()
+	porters = null
 	protests = null
 	witnesses = null
 	gossip = null
@@ -106,7 +112,7 @@ func update(delta: float, game_minutes: float) -> void:
 	for id: String in npcs:
 		var p: Person = npcs[id]
 		var hiring := work.hires_for(p.record)
-		var offering := state.player.standing < int(Content.economy["work"]["max_standing"]) and hiring != null and Employment.willing(state, hiring.id)
+		var offering := state.player.standing < int(Content.economy["work"]["max_standing"]) and hiring != null and Employment.willing(state, hiring.id) and Employment.can_pay(state, hiring)
 		if offering != p.offering_work:
 			p.offering_work = offering
 			p.queue_redraw()
@@ -133,6 +139,7 @@ func update(delta: float, game_minutes: float) -> void:
 			p.step(delta)
 	bread.check_deliveries()
 	stalls.check()
+	porters.check()
 	bread.serve()
 	gossip.in_street()
 	_check_patron()

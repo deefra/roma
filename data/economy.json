@@ -1,14 +1,8 @@
 {
-	"_units": "All money is in asses (1 sestertius = 4 asses, 1 denarius = 16 asses).",
+	"_units": "All money is written in asses (1 sestertius = 4 asses, 1 denarius = 16 asses), in steps of 0.25: a quarter-as is the smallest unit.",
 	"_simplified": "Rough figures, to be tuned in playtesting. A loaf at about 2 asses and labour at about 12 asses a day follow research/prices.md (the loaf price is an inference, not an attested figure). Other numbers keep the prototype's balance.",
 	"bread": {
-		"_how_it_works": "Each day before dawn the baker bakes enough for the district's expected demand (supply_ratio x demand, give or take supply_variation), if he can afford the grain. The day's price is set by how scarce bread is: normal_price x demand / supply. When the stock runs out, nobody else gets bread that day. Laws can change supply and price for some days (laws.json).",
-		"min_price": 1,
-		"max_price": 20,
-		"loaves_per_person_per_day": 1.15,
-		"supply_ratio": 1.15,
-		"supply_variation": 0.15,
-		"grain_cost_per_loaf": 1,
+		"_how_it_works": "How bread is sold and eaten. How it is made and priced is its recipe and demand in goods.json (systems/production.gd). When the stock runs out, nobody else gets bread that day. Laws can change supply and price for some days (laws.json).",
 		"expensive_at": 4,
 		"hunger_relief": 35,
 		"eat_when_hunger": 45,
@@ -29,13 +23,14 @@
 	},
 	"market": {
 		"_note": "How the stalls other than the bakery sell (GAME_DESIGN.md 8.4 step 2, systems/market.gd). Each morning the stall's goods are brought in, the amount from the goods' own numbers (goods.json) and the laws in force; the price follows scarcity as for bread. settle_hours: the hours at which the townspeople's buying is worked out, in one go (they are not shown walking to the stall yet: SIMPLIFIED). A stall is open only while its keeper stands within stall_radius pixels of it (not while he minds another man's post, fetches goods or is indoors). A keeper short of cash takes the player's goods on credit (credit.gd): he owes credit_markup times the usual bulk price, due credit_days days later, and pays what he can then and as soon as he can after; the debt is never written off. A stall the player owns is run from a till: sales go into it, the morning's stock and the keeper's wage (keeper_wage a day) come out of it (ownership.gd). A keeper takes goods in bulk from the player only up to shelf_days days of the district's demand on his shelf. A named person only buys with money to spare: afterwards they must still have keep_for_bread asses, so shopping never leaves anyone unable to buy bread.",
-		"settle_hours": [10, 14, 17],
+		"settle_hours": [10, 12, 14],
 		"keep_for_bread": 6,
 		"stall_radius": 60,
 		"shelf_days": 3,
 		"credit_markup": 1.2,
 		"credit_days": 3,
-		"keeper_wage": 4
+		"keeper_wage": 4,
+		"till_deposit": 20
 	},
 	"loans": {
 		"_note": "Money lent and borrowed with interest (GAME_DESIGN.md 8.4 step 8, systems/lending.gd). lend: what the player may lend a keeper who is short of cash: amount, what he repays, and in how many days. The player borrows from the wholesaler only against the stalls they own: up to security_share of their price, less what is owed, in the sizes of borrow_amounts, repaying the amount plus borrow_fee_share of it after borrow_days days. A debt unpaid grace_days days after it falls due puts the player in default: the lender takes the stalls' tills toward it and will not sell lots or lend again until it is paid, and people remember (society.json, events, defaulted). The player never loses a stall. VERIFY the real rates and customs (research/trade.md).",
@@ -64,6 +59,7 @@
 		"low_at": 35,
 		"_note": "How much an employer trusts the player (GAME_DESIGN.md 8.3), 0 to 100, one number per employer, never shown. Only work done by hand changes it. Below start it recovers by itself, recover_per_day a day. At always_hire_at or more he always takes the player on; below refuse_below never (that day); between, the chance of being taken on rises from min_chance. high_at and low_at: how his greeting changes. A full shift with nothing lost or late adds reliable_gain."
 	},
+	"rent": { "per_day": 2, "keep_for_food": 4, "_note": "SIMPLIFIED, made for play: what a poor tenant paid is not known (research/prices.md gives up to 2,000 HS a year for ordinary tenants, about 22 asses a day, far above a labourer). Paid daily; what is left after keep_for_food goes to rent and arrears. Who owns each tenement is in map.json (landlord)." },
 	"work": {
 		"pay": [5, 7],
 		"hours": 6,

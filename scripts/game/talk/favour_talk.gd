@@ -63,6 +63,7 @@ func give_loaf(npc: Person) -> void:
 	state.player.loaves -= 1
 	npc.record.loaves += 1
 	Favours.do_favour(state, npc.record, "loaf")
+	Journal.goods(state, "You give %s a loaf" % npc.record.name, npc.record)
 	main.town.asks.close(npc.record.id)
 	main.conversations.talk(npc, String(Content.dialogue["asks"]["loaf"]["done"]))
 
@@ -81,6 +82,7 @@ func deliver_promise(npc: Person) -> void:
 	state.player.loaves -= 1
 	npc.record.loaves += 1
 	Favours.keep_promise(npc.record)
+	Journal.goods(state, "You bring %s the promised loaf" % npc.record.name, npc.record)
 	main.conversations.talk(npc, String(Content.dialogue["asks"]["promised"]["delivered"]))
 
 
@@ -92,6 +94,7 @@ func lend_coins(npc: Person) -> void:
 		return
 	state.player.money -= amount
 	npc.record.money += amount
+	Journal.money(state, state.player, npc.record, amount, "coins lent as a favour")
 	Favours.do_favour(state, npc.record, "coins", amount)
 	main.town.asks.close(npc.record.id)
 	main.conversations.talk(npc, String(Content.dialogue["asks"]["coins"]["done"]))

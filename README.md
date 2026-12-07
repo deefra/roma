@@ -12,7 +12,7 @@ calendar, patrons and clients, the legal orders and census classes). Uncertain f
 This is an early prototype. Before building out each system, the project proves the core idea in one small district:
 a thin version of several systems working together.
 
-- **Living people:** 17 named townspeople with homes, jobs, money, hunger and daily routines that vary from day to day.
+- **Living people:** 19 named townspeople with homes, jobs, money, hunger and daily routines that vary from day to day.
 - **A real bread market:** the baker bakes before dawn and delivers to a counter in batches; prices follow scarcity;
   when bread runs out, people go hungry.
 - **Witnesses and memory:** crimes are seen and heard, remembered, and spread as gossip; people treat you accordingly.
@@ -48,6 +48,14 @@ And then an economy to take part in (still early, and its numbers are guesses):
 - **Loans:** lend a short keeper coin at interest, or borrow from Publius against the stalls you own. Fail to pay and
   he takes your tills, stops dealing with you, and people hear of it; you never lose the stall itself.
 
+The economy is now being built in depth:
+
+- **Bread needs grain.** Boats bring grain up the Tiber to a dealer, fewer in winter. The baker buys from the store
+  and a porter carries the sacks over; no grain means no bread, and a thin store means dear bread.
+- **Money comes from somewhere.** Wages and gifts come out of real purses, great men draw income from their estates
+  and rent from their tenants, and people passing through buy at the stalls.
+- **Rent.** You and the other tenants pay it every day. What you cannot pay is owed.
+
 The random events and favours are a first slice to get a feeling for the gameplay; they will be tuned and
 expanded later.
 
@@ -73,8 +81,9 @@ Art is placeholder shapes for now; visual style comes after the core mechanics w
   (Not while on a shift.)
 - Mouse wheel, or + and -: zoom in and out (0 for the normal view)
 - ` (the key left of 1): dev tools panel for playtesting (see below)
+- F1: the developer's ledger, a second window with every store and stall, everyone's money and a log of what happens
 - Esc: game menu with Save, Load and Start a new life (also closes a conversation). "Continue saved life" on the opening screen loads too.
-  Function keys are deliberately not used: inside the Godot editor, F5 runs the project and F9 pauses it.
+  Saving and loading deliberately use no function keys: inside the Godot editor, F5 runs the project and F9 pauses it.
 
 ## What's in the slice
 - Character creator with four social stations (Patrician, Equestrian, Plebeian, Poor Citizen; only the last can be
@@ -84,7 +93,7 @@ Art is placeholder shapes for now; visual style comes after the core mechanics w
   awe, respect, equals, dismissive, or ignored. Nobles' attendants (their retinue) push away people of low standing.
 - A Roman calendar (pre-Julian months). One game day lasts 20 real minutes.
 - Money in asses, the everyday Roman coin (large sums also shown in sesterces, HS).
-- 17 named people (four of them enslaved) who live by a daily routine: home, work, buying bread, the Forum.
+- 19 named people (four of them enslaved) who live by a daily routine: home, work, buying bread, the Forum.
   They earn, spend, get hungry and eat. Enslaved people are fed by their household.
   Routines vary from day to day, each person has a habit (early riser, lingers at the Forum...),
   and people stop in the street to talk (speech bubble). That is when gossip spreads in the street.
@@ -150,6 +159,8 @@ Press ` (left of 1), or pick "Dev tools" in the Esc menu. The panel does not sto
 - make everyone buy bread, work, spend downtime at the Forum or go home, until you press Normal routines
 - show who knows what about you (and their opinion), make everyone forget, or make everyone hear of a theft
 
+- grain: bring a boat, empty or fill the store, make the baker buy or bake now
+
 To hide it from real players, set `"dev_tools": false` in `data/settings.json`.
 
 ## Files
@@ -158,7 +169,7 @@ To hide it from real players, set `"dev_tools": false` in `data/settings.json`.
   Keys starting with `_` (`_note`, `_verify`, `_simplified`) are notes for humans; the game ignores them.
   If you make a mistake in a data file, the opening screen lists the problem.
 - `scripts/core/`: loading and checking content, character records, game state, clock, saving
-- `scripts/systems/`: game rules (standing, the market for every good, credit, stall ownership, loans, survival, laws, memory and opinion)
+- `scripts/systems/`: game rules (standing, production and grain boats, the stalls, rent and incomes, credit, stall ownership, loans, survival, laws, memory and opinion)
 - `scripts/world/`: the map, the people on it, and `town_life.gd`, the district's daily life, with its parts:
   routines, the bread counter, protests, witnesses and gossip, favours asked of you, the patron's asks, and the
   player's work shifts and road events

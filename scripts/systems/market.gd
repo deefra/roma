@@ -16,9 +16,11 @@ static func traded() -> Array[String]:
 	return ids
 
 
-## How many units the district would buy in a day: everyone named, plus the player.
+## How many units would be bought in a day: by everyone named, the player, and
+## those passing through.
 static func expected_demand(state: GameState, good: String) -> float:
-	return (state.npcs.size() + 1) * float(Content.goods[good]["market"]["per_person_per_day"])
+	var cfg: Dictionary = Content.goods[good]["market"]
+	return (state.npcs.size() + 1) * float(cfg["per_person_per_day"]) + float(cfg.get("passers_per_day", 0))
 
 
 ## Runs at midnight: the day's goods are brought to the stalls and priced.
@@ -36,25 +38,52 @@ static func stock_up(state: GameState, id: String) -> void:
 	var variation := float(cfg["supply_variation"])
 	var demand := expected_demand(state, id)
 	var wanted := maxi(1, roundi(demand * float(cfg["supply_ratio"]) * (1.0 + rng.randf_range(-variation, variation)) * Economy._supply_multiplier(state, id)))
+	# What did not sell stays on the stall, unless it spoils.
+	var left: int = 0 if Content.goods[id].get("perishes", false) else state.goods[id].stock
+	var short := maxi(0, wanted - left)
 	# The keeper pays for his goods, and stocks only what he can afford.
-	var supply := wanted
+	var supply := short
 	var keeper := keeper_record(state, id)
 	var unit_cost := float(Content.goods[id]["normal_price"]) * float(cfg["cost_share"])
 	if Ownership.owns(state, id):
 		# The player's stall: the goods are paid for out of the till.
 		var till := Ownership.till(state, id)
-		supply = mini(wanted, int(floor(float(till) / unit_cost)))
+		supply = mini(short, int(floor(float(till) / unit_cost)))
 		state.player.owned_stalls[id] = till - mini(till, ceili(float(supply) * unit_cost))
+		_pay_supplier(state, id, "till:" + id, mini(till, ceili(float(supply) * unit_cost)), supply)
 	elif keeper != null:
-		supply = mini(wanted, int(floor(float(maxi(keeper.money, 0)) / unit_cost)))
-		keeper.money -= mini(keeper.money, ceili(float(supply) * unit_cost))
+		supply = mini(short, int(floor(float(maxi(keeper.money, 0)) / unit_cost)))
+		var spent := mini(keeper.money, ceili(float(supply) * unit_cost))
+		keeper.money -= spent
+		_pay_supplier(state, id, keeper, spent, supply)
 	var g := state.goods[id]
 	g.wanted = wanted
-	g.made = supply
-	g.stock = supply
+	g.made = left + supply
+	g.stock = left + supply
 	g.in_store = 0
 	g.deliveries_made = 0
-	g.price = _price(state, id, demand, supply)
+	Journal.goods(state, "The %s stall is stocked: %d of %d wanted" % [Content.goods[id]["name"], g.stock, wanted], keeper)
+	g.price = _price(state, id, demand, g.stock)
+
+
+## What a stall pays for its stock goes to the wholesaler, for the goods they
+## deal in, and otherwise to growers outside the district.
+static func _pay_supplier(state: GameState, id: String, from: Variant, amount: int, units: int) -> void:
+	var what := "%d %s for the stall" % [units, Content.goods[id]["unit_plural"]]
+	var dealer := dealer_record(state) if Content.goods[id].has("lot") else null
+	if dealer == null or (from is Character and from == dealer):
+		Journal.money(state, from, null, amount, what)
+		return
+	dealer.money += amount
+	Journal.money(state, from, dealer, amount, what)
+	_dealer_restocks(state, dealer, id, amount)
+
+
+## The wholesaler replaces what they sold, from outside the district.
+static func _dealer_restocks(state: GameState, dealer: Character, id: String, taken: int) -> void:
+	var cost := mini(dealer.money, roundi(float(taken) * float(Content.goods[id]["lot"]["dealer_cost_share"])))
+	dealer.money -= cost
+	Journal.money(state, dealer, null, cost, "%s to replace what was sold" % Content.goods[id]["name"])
 
 
 ## Sets every good's price again from today's supply and the laws in force.
@@ -101,12 +130,46 @@ static func sell_one(state: GameState, good: String, buyer: Character) -> bool:
 		if buyer != state.player:
 			buyer.money -= g.price
 			state.player.owned_stalls[good] = Ownership.till(state, good) + g.price
+			Journal.money(state, buyer, "till:" + good, g.price, "a %s of %s" % [Content.goods[good]["unit"], Content.goods[good]["name"]])
 		return true
 	var keeper := keeper_record(state, good)
 	if buyer != keeper:
 		buyer.money -= g.price
 		if keeper != null:
 			keeper.money += g.price
+		Journal.money(state, buyer, keeper, g.price, "a %s of %s" % [Content.goods[good]["unit"], Content.goods[good]["name"]])
+	return true
+
+
+## How many units people passing through want in this round of buying. The same
+## answer for the same round on the same day.
+static func passers_wanting(state: GameState, good: String, round_index: int) -> int:
+	var per_day := float(Content.goods[good]["market"].get("passers_per_day", 0))
+	var rng := DailyRng.make("passers", good, state.clock.day_index())
+	var today := int(per_day) + (1 if rng.randf() < per_day - int(per_day) else 0)
+	var rounds := (Content.economy["market"]["settle_hours"] as Array).size()
+	var i := posmod(round_index, rounds)
+	# A single sale need not always fall in the same round.
+	var shift := rng.randi_range(0, rounds - 1)
+	var at := (i + shift) % rounds
+	return today * (at + 1) / rounds - today * at / rounds
+
+
+## Someone passing through buys a unit; the money comes from outside.
+static func sell_to_passer(state: GameState, good: String) -> bool:
+	var g := state.goods[good]
+	if g.stock < 1:
+		return false
+	g.stock -= 1
+	var what := "a passer-by buys a %s of %s" % [Content.goods[good]["unit"], Content.goods[good]["name"]]
+	if Ownership.owns(state, good):
+		state.player.owned_stalls[good] = Ownership.till(state, good) + g.price
+		Journal.money(state, null, "till:" + good, g.price, what)
+		return true
+	var keeper := keeper_record(state, good)
+	if keeper != null:
+		keeper.money += g.price
+		Journal.money(state, null, keeper, g.price, what)
 	return true
 
 
@@ -139,8 +202,12 @@ static func buy_lot(state: GameState, good: String, buyer: Character) -> bool:
 		return false
 	buyer.money -= int(lot["price"])
 	var dealer := dealer_record(state)
-	if dealer != null and dealer != buyer:
-		dealer.money += int(lot["price"])
+	if dealer != buyer:
+		if dealer != null:
+			dealer.money += int(lot["price"])
+		Journal.money(state, buyer, dealer, int(lot["price"]), "a lot of %s" % Content.goods[good]["name"])
+		if dealer != null:
+			_dealer_restocks(state, dealer, good, int(lot["price"]))
 	buyer.carried[good] = int(buyer.carried.get(good, 0)) + int(lot["units"])
 	return true
 
@@ -177,6 +244,7 @@ static func sell_bulk(state: GameState, good: String, seller: Character) -> Dict
 	var pay: int = offer["pay"]
 	seller.money += pay
 	keeper_record(state, good).money -= pay
+	Journal.money(state, keeper_record(state, good), seller, pay, "%d %s of %s in bulk" % [units, Content.goods[good]["unit_plural"], Content.goods[good]["name"]])
 	var left := int(seller.carried[good]) - units
 	if left > 0:
 		seller.carried[good] = left

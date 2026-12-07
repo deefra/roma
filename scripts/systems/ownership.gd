@@ -27,6 +27,7 @@ static func buy(state: GameState, good: String) -> bool:
 		return false
 	state.player.money -= price(good)
 	state.player.owned_stalls[good] = 0
+	Journal.money(state, state.player, null, price(good), "buying the %s stall" % Content.goods[good]["name"])
 	return true
 
 
@@ -36,6 +37,7 @@ static func take_takings(state: GameState, good: String) -> int:
 	if amount > 0:
 		state.player.money += amount
 		state.player.owned_stalls[good] = 0
+		Journal.money(state, "till:" + good, state.player, amount, "taking the takings")
 	return amount
 
 
@@ -45,6 +47,7 @@ static func deposit(state: GameState, good: String, amount: int) -> int:
 	if put > 0 and owns(state, good):
 		state.player.money -= put
 		state.player.owned_stalls[good] = till(state, good) + put
+		Journal.money(state, state.player, "till:" + good, put, "money put in the till")
 		return put
 	return 0
 
@@ -79,3 +82,4 @@ static func pay_wages(state: GameState) -> void:
 		if keeper != null and pay > 0:
 			state.player.owned_stalls[good] = till(state, good) - pay
 			keeper.money += pay
+			Journal.money(state, "till:" + good, keeper, pay, "the keeper's wage")

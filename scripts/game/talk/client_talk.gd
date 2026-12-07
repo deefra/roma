@@ -55,7 +55,11 @@ func salutatio(npc: Person) -> void:
 	var text: String = lines["greet_no_gift"]
 	if randf() < float(cfg["gift_chance"]):
 		var range_: Array = cfg["gift"]
-		var gift := randi_range(int(range_[0]), int(range_[1]))
+		var gift := Money.random_between(int(range_[0]), int(range_[1]))
+		var patron: Character = npc.record
+		gift = mini(gift, patron.money)
+		patron.money -= gift
 		state.player.money += gift
+		Journal.money(state, patron, state.player, gift, "a patron's gift")
 		text = String(lines["greet_gift"]).replace("{gift}", Money.text(gift))
 	main.conversations.talk(npc, text.replace("{patron}", npc.record.name))
