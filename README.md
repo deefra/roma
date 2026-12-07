@@ -8,9 +8,28 @@ There is no win state: climb, trade, scheme or steal. The world supplies rules a
 > **Early prototype.** Only the Poor Citizen can be played for now, the art is placeholder shapes, and many numbers
 > are still being tuned.
 
+## Progress
+
+**Current version: 0.5** (early prototype) · last updated December 2026
+
+| Status | Area |
+|---|---|
+| ✅ Done | A first playable district: daily life, reputation, favours and patronage, work |
+| ✅ Done | A first pass at trade: stalls, wholesale, credit and loans |
+| 🔨 **Being worked on** | **A deeper economy:** supply chains, where money comes from, the cost of living |
+| ⏳ Coming | More people, with fuller lives and relationships |
+| ⏳ Coming | Crime and the law courts |
+| ⏳ Coming | Politics: offices, elections and the Senate |
+| ⏳ Coming | Family and aging |
+| ⏳ Coming | More of Rome, proper art and sound |
+
+The order may change as the game is playtested.
+
+---
+
 ![The district: Forum, Senate House, great houses, tenements, market and the Tiber](docs/screenshots/overview.png)
 
-[Screenshots](#screenshots) · [Features](#features) · [Play it](#play-it) · [Controls](#controls) · [History](#history) · [Project layout](#project-layout)
+[Progress](#progress) · [Screenshots](#screenshots) · [Features](#features) · [Play it](#play-it) · [Controls](#controls) · [History](#history) · [Project layout](#project-layout)
 
 ---
 
