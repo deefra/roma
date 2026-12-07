@@ -8,6 +8,11 @@ There is no win state: climb, trade, scheme or steal. The world supplies rules a
 > **Early prototype.** Only the Poor Citizen can be played for now, the art is placeholder shapes, and many numbers
 > are still being tuned.
 
+## About this project
+
+I'm a programmer, but not a game developer. This is a passion project that I'm building with the help of AI, and it's
+open source: have a look, try it, or borrow from it.
+
 ## Progress
 
 **Current version: 0.5** (early prototype) · last updated December 2026
@@ -73,10 +78,6 @@ The order may change as the game is playtested.
 - Prices follow supply and demand, and stall keepers can only stock what they can afford.
 - **Money comes from somewhere:** wages from real purses, rent to your landlord, estate income for the great.
 - Save up to buy goods wholesale, sell them on, offer credit, own a stall, lend and borrow.
-
-### Politics (a first taste)
-- A senator can push a grain law and watch what it does to the streets. People remember who did it.
-- Not reachable as the Poor Citizen yet.
 
 ---
 
