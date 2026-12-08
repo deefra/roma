@@ -10,12 +10,6 @@ There is no win state: climb, trade, scheme or steal. The world supplies rules a
 > **Early prototype.** Only the Poor Citizen can be played for now, the art is placeholder shapes, and many numbers
 > are still being tuned.
 
-## About this project
-
-I'm a programmer, but not a game developer, and this is a passion project. The vision and the design decisions are
-mine, AI does the hands-on coding, and helps me research the history. It's open source, have a
-look, try it or clone and sell it, I don't care :)
-
 ## Progress
 
 **Current version: 0.5** (early prototype) · last updated December 2026
