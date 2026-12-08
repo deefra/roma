@@ -189,7 +189,6 @@
 			"told_unknown": "\"They say your promises are worth nothing.\""
 		},
 		"carry": {
-			"buy": "Buy a loaf to take away (%s)",
 			"full": "You can't carry any more loaves.",
 			"eat": "You eat a loaf you were carrying.",
 			"none": "You have no loaf to eat."

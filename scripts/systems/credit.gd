@@ -33,11 +33,7 @@ static func lend(state: GameState, good: String, debtor: Character, player: Char
 		"overdue": false,
 	}
 	player.ledger.append(entry)
-	var left := int(player.carried[good]) - units
-	if left > 0:
-		player.carried[good] = left
-	else:
-		player.carried.erase(good)
+	player.take_carried(good, units)
 	var g := state.goods[good]
 	g.stock += units
 	g.made += units

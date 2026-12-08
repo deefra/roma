@@ -39,7 +39,7 @@ func handler_for(activity_name: String) -> ActivityHandler:
 ## current one going (work, protests, bread errands).
 func follow(p: Person) -> void:
 	# Someone who has walked up to the player to ask a favour waits on him.
-	if town.asks.is_busy(p.record.id) or town.dinners.is_busy(p.record.id):
+	if town.asks.is_busy(p.record.id) or town.dinners.is_busy(p.record.id) or town.corner.is_busy(p.record.id):
 		return
 	var state := town.state
 	var steps := steps_today(p.record)

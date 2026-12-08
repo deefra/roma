@@ -5,7 +5,7 @@ extends Node2D
 ## The person's facts (name, standing, money...) live in `record`, a
 ## Character. This node only handles where they are, how they move and how
 ## they look. What they decide to do comes from TownLife (world/town_life.gd).
-## Placeholder art is drawn in _draw(); sprites can replace it later.
+## The figure is drawn in _draw(); sprites can replace it later.
 ##
 ## Movement happens in step(), which the game calls every frame. (Not in
 ## Godot's own _process, so the automated test can run the town at any speed.)
@@ -237,18 +237,68 @@ func _step_follow(delta: float) -> void:
 		position += to_goal.normalized() * minf(spd * delta, to_goal.length())
 
 
-func _draw() -> void:
-	draw_circle(Vector2(0, 9), 7.0, Color(0, 0, 0, 0.22))  # shadow
-	draw_rect(Rect2(-6, -5, 12, 14), Color(record.tunic))
+## The body: a tunic and a head, outlined and lit from the left. Everyone's
+## colouring is their own (the same as in their portrait).
+func _draw_body() -> void:
+	var look := Portrait.looks(record)
+	var skin: Color = look["skin"]
+	var hair: Color = look["hair"]
+	var woman: bool = look["woman"]
+	var tunic := Color(record.tunic)
+	var edge := Color(0.16, 0.1, 0.06, 0.9)
+
+	draw_set_transform(Vector2(0, 9), 0.0, Vector2(1.0, 0.55))
+	draw_circle(Vector2.ZERO, 8.5, Color(0, 0, 0, 0.28))
+	draw_set_transform(Vector2.ZERO)
+
+	var body := Rect2(-6, -5, 12, 14)
+	draw_style_box(_tunic_box(edge, edge), body.grow(1.0))
+	draw_style_box(_tunic_box(tunic, tunic), body)
+	draw_rect(Rect2(2, -4, 4, 12), tunic.darkened(0.16))  # the side away from the light
+	draw_rect(Rect2(-5, -4, 2, 12), tunic.lightened(0.14))
 	if record.stripe != "":
-		draw_rect(Rect2(-6, -5, 3, 14), Color(record.stripe))
-	draw_rect(Rect2(-6, 4, 12, 2), Color(0, 0, 0, 0.25))  # belt
-	draw_circle(Vector2(0, -10), 5.0, Color("#e2b891"))  # head
+		draw_rect(Rect2(-4.5, -5, 3, 14), Color(record.stripe))
+	draw_rect(Rect2(-6, 3.5, 12, 2), tunic.darkened(0.42))  # belt
+	draw_colored_polygon(PackedVector2Array([Vector2(-2.5, -5), Vector2(2.5, -5), Vector2(0, -2)]), skin.darkened(0.18))  # neckline
+
+	var head := Vector2(0, -10)
+	if woman:
+		draw_circle(head + Vector2(0, -4.5), 3.6, edge)
+		draw_circle(head + Vector2(0, -4.5), 2.8, hair)
+		draw_circle(head, 6.4, edge)
+		draw_circle(head, 5.7, hair)
+		draw_circle(head + Vector2(0, 0.9), 4.4, skin)
+		return
+	draw_circle(head, 5.8, edge)
+	draw_circle(head, 5.0, skin)
+	var crown := PackedVector2Array()
+	for k in 13:
+		crown.append(head + Vector2.from_angle(PI * 1.04 + PI * 0.92 * k / 12.0) * 5.2)
+	crown.append(head + Vector2(2.5, -2.6))
+	crown.append(head + Vector2(-2.5, -2.2))
+	draw_colored_polygon(crown, hair)
+
+
+## The slightly rounded shape of the tunic.
+static func _tunic_box(fill: Color, border: Color) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = fill
+	box.border_color = border
+	box.corner_radius_top_left = 4
+	box.corner_radius_top_right = 4
+	box.corner_radius_bottom_left = 2
+	box.corner_radius_bottom_right = 2
+	box.anti_aliasing_size = 0.35  # a crisp edge, not a soft one
+	return box
+
+
+func _draw() -> void:
+	_draw_body()
 	if carrying:
 		draw_rect(Rect2(-7, -3, 14, 9), Color("#9c6b3a"))  # crate held in front
 		draw_rect(Rect2(-7, -3, 14, 9), Color("#5a3a1e"), false, 1.0)
 		draw_line(Vector2(-7, 1.5), Vector2(7, 1.5), Color("#5a3a1e"), 1.0)
-	var f := ThemeDB.fallback_font
+	var f := RomaStyle.bold()
 	if angry:
 		draw_string(f, Vector2(-3, -19), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#ff4040"))
 	elif asking:
@@ -264,6 +314,7 @@ func _draw() -> void:
 		# Starving: a small empty bowl above their head.
 		draw_arc(Vector2(0, -18), 4.0, 0.0, PI, 8, Color("#e8dcc0"), 1.5)
 	if is_player:
+		draw_circle(Vector2(0, -22), 3.2, Color(0.16, 0.1, 0.06, 0.9))
 		draw_circle(Vector2(0, -22), 2.5, Color("#ffd24a"))  # marker above the player
 	if chatting_with != null:
 		# Speech bubble: they are talking with someone.

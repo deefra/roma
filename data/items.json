@@ -1,0 +1,16 @@
+{
+	"_note": "What the bag shows (Tab). 'items' are things of their own; 'goods' describes goods from goods.json while they are carried. limit: how many fit in the bag (0 = no limit; the limit for loaves is society.json, favours, player_max_loaves). keep: cannot be thrown away. icon: coin, loaf, fish, hook, bait, jar, greens, cloth, sack, pot, crate. All numbers are tuning.",
+	"loaf": { "name": "Loaves", "description": "Bread for yourself, or for someone who asks.", "icon": "loaf" },
+	"items": {
+		"line_and_hook": { "name": "Line and hook", "description": "For fishing in the river. Bought once.", "icon": "hook", "limit": 1, "keep": true },
+		"bait": { "name": "Bait", "description": "Scraps for the hook. Each cast uses one.", "icon": "bait", "limit": 10 }
+	},
+	"goods": {
+		"fish": { "description": "Fills you, or sell it to the fish seller. Goes off after a day.", "icon": "fish", "limit": 5 },
+		"wine": { "description": "To sell to the wine seller.", "icon": "jar", "limit": 0 },
+		"vegetables": { "description": "Fills you a little. They go off after a day.", "icon": "greens", "limit": 10 },
+		"cloth": { "description": "To sell to the cloth seller.", "icon": "cloth", "limit": 0 },
+		"grain": { "description": "Grain by the sack.", "icon": "sack", "limit": 0 },
+		"wares": { "description": "Pots and small goods, to sell to the wares seller.", "icon": "pot", "limit": 0 }
+	}
+}

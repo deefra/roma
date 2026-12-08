@@ -1,8 +1,8 @@
 class_name CityMap
 extends Node2D
 ## The district: ground, roads, the Forum plaza and buildings.
-## The layout comes from data/map.json. Placeholder art is drawn in _draw();
-## real tiles can replace it later without changing the rest of the game.
+## The layout comes from data/map.json. map_painter.gd draws it; real art can
+## replace that later without changing the rest of the game.
 ##
 ## It also answers questions about the map for the rest of the game: where
 ## a building's door is, how to walk from A to B around buildings, and
@@ -24,6 +24,12 @@ var _stalls: Dictionary = {}
 var _grid := AStarGrid2D.new()
 ## Water (the river): rectangles nobody can walk into.
 var _water: Array[Rect2] = []
+## The picture of the ground, made when the map is built.
+var _ground: ImageTexture
+## Where lamplight shows after dark (filled while drawing).
+var lamps: Array = []
+var _ambience: Ambience
+var _light: DayLight
 
 
 func build(data: Dictionary) -> void:
@@ -44,6 +50,7 @@ func build(data: Dictionary) -> void:
 			"label": b["label"],
 			"wall": Color(b["wall"]),
 			"roof": Color(b["roof"]),
+			"style": b["style"],
 		})
 	for p: Dictionary in data["places"]:
 		_places[p["id"]] = {"center": Content.to_vec2(p["center"]), "radius": float(p["radius"])}
@@ -51,10 +58,39 @@ func build(data: Dictionary) -> void:
 		var seller := Vector2.UP if s.get("seller_side", "south") == "north" else Vector2.DOWN
 		_stalls[s["id"]] = {
 			"rect": Content.to_rect(s["rect"]), "label": s["label"], "awning": Color(s["awning"]),
-			"seller": seller, "queue": Content.to_vec2(s["queue"]).normalized() if s.has("queue") else -seller,
+			"look": s["look"], "seller": seller, "queue": Content.to_vec2(s["queue"]).normalized() if s.has("queue") else -seller,
 		}
 	_build_grid()
+	var ground: Dictionary = data["ground"]
+	_ground = MapPainter.ground_texture(world_size, Color(ground["earth"]), Color(ground["grass"]))
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if _ambience == null:
+		_ambience = Ambience.new()
+		add_child(_ambience)
+		_light = DayLight.new()
+		add_child(_light)
+	var smoke: Array[Vector2] = []
+	for at: Array in data["smoke"]:
+		smoke.append(Content.to_vec2(at))
+	_ambience.setup(_water, Content.to_vec2(data["plaza"]["pool"]), smoke)
+	_light.setup(world_size, lamps, data["light"])
 	queue_redraw()
+
+
+## True if someone standing here is at the water's edge, near enough to fish.
+func on_bank(p: Vector2, distance: float = -1.0) -> bool:
+	if distance < 0.0:
+		distance = float(Content.fishing["bank_distance"])
+	for w in _water:
+		if w.grow(distance).has_point(p):
+			return true
+	return false
+
+
+## Sets the light for the time of day.
+func show_time(minute: float) -> void:
+	if _light != null:
+		_light.show_minute(minute)
 
 
 func has_building(id: String) -> bool:
@@ -185,59 +221,48 @@ func is_blocked(p: Vector2, r: float = 8.0) -> bool:
 func _draw() -> void:
 	if _data.is_empty():
 		return
-	var font := ThemeDB.fallback_font
-
-	# Ground: a slightly varied grass pattern.
-	var ground: Dictionary = _data["ground"]
-	var tile := int(ground["tile"])
-	var color_a := Color(ground["color_a"])
-	var color_b := Color(ground["color_b"])
-	for gx in range(0, int(world_size.x), tile):
-		for gy in range(0, int(world_size.y), tile):
-			var h := float(((gx * 73856093) ^ (gy * 19349663)) % 100) / 100.0
-			draw_rect(Rect2(gx, gy, tile, tile), color_a.lerp(color_b, h))
+	lamps.clear()
+	draw_texture_rect(_ground, Rect2(Vector2.ZERO, _ground.get_size() * MapPainter.GROUND_GRAIN), false)
 
 	for w: Dictionary in _data.get("water", []):
 		var wr := Content.to_rect(w["rect"])
-		draw_rect(wr, Color(w["color"]))
-		for x in range(int(wr.position.x) + 40, int(wr.end.x), 120):
-			draw_line(Vector2(x, wr.position.y + 12), Vector2(x + 40, wr.position.y + 12), Color(1, 1, 1, 0.25), 2.0)
-		draw_string(font, wr.position + Vector2(0, 26), w["label"], HORIZONTAL_ALIGNMENT_CENTER, wr.size.x, 14, Color("#e8f1f6"))
+		MapPainter.water(self, wr, Color(w["color"]))
 
-	var road_color := Color(_data["road_color"])
+	var roads: Array = []
 	for road: Array in _data["roads"]:
-		draw_rect(Content.to_rect(road), road_color)
+		roads.append(Content.to_rect(road))
+	for road: Rect2 in roads:
+		MapPainter.road(self, road, Color(_data["road_color"]), roads)
 
-	# The Forum plaza with paving lines and a pool.
 	var plaza: Dictionary = _data["plaza"]
 	var pr := Content.to_rect(plaza["rect"])
-	draw_rect(pr, Color(plaza["color"]))
-	for x in range(int(pr.position.x), int(pr.end.x), 50):
-		draw_line(Vector2(x, pr.position.y), Vector2(x, pr.end.y), Color(0, 0, 0, 0.06), 1.0)
-	for y in range(int(pr.position.y), int(pr.end.y), 50):
-		draw_line(Vector2(pr.position.x, y), Vector2(pr.end.x, y), Color(0, 0, 0, 0.06), 1.0)
-	var pool := Content.to_vec2(plaza["pool"])
-	draw_circle(pool, 26.0, Color("#8fa6a8"))
-	draw_circle(pool, 18.0, Color("#5fa3c7"))
-	draw_string(font, pr.position + Vector2(0, 20), plaza["label"], HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, 14, Color(plaza["label_color"]))
+	MapPainter.plaza(self, pr, Color(plaza["color"]), Content.to_vec2(plaza["pool"]))
+	MapPainter.sign_board(self, Vector2(pr.get_center().x, pr.position.y + 16), plaza["label"], 12)
 
 	for b in _buildings:
 		var r: Rect2 = b["rect"]
-		draw_rect(Rect2(r.position + Vector2(4, 6), r.size), Color(0, 0, 0, 0.25))  # shadow
-		draw_rect(r, b["wall"])
-		draw_rect(Rect2(r.position, Vector2(r.size.x, 22)), b["roof"])
-		draw_rect(Rect2(r.position.x + r.size.x * 0.5 - 9, r.end.y - 22, 18, 22), Color("#4a3426"))  # door
-		draw_string(font, Vector2(r.position.x, r.position.y + r.size.y * 0.5), b["label"], HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 14, Color("#2b2118"))
+		MapPainter.building(self, r, b["style"], b["wall"], b["roof"], lamps)
 
-	# Market stalls: a table with goods and a striped awning.
+	if _data.has("gaming_corner"):
+		var at := Content.to_vec2(_data["gaming_corner"])
+		MapPainter.gaming_corner(self, at)
+		MapPainter.sign_board(self, at + Vector2(0, -28), "Knucklebones", 8)
+
+	for item: Dictionary in _data["scenery"]:
+		MapPainter.scenery(self, item["kind"], Content.to_vec2(item["at"]))
+
 	for s: Dictionary in _stalls.values():
+		MapPainter.stall(self, s["rect"], s["awning"], s["look"])
 		var r: Rect2 = s["rect"]
-		draw_rect(Rect2(r.position + Vector2(2, 4), r.size), Color(0, 0, 0, 0.22))  # shadow
-		draw_rect(r, Color("#8a6a45"))  # table
-		for k in int(r.size.x / 8.0):
-			draw_circle(r.position + Vector2(5 + k * 8, r.size.y * 0.55), 2.5, s["awning"].lightened(0.35))  # goods
-		var awning := Rect2(r.position + Vector2(-2, -10), Vector2(r.size.x + 4, 9))
-		draw_rect(awning, s["awning"])
-		for k in range(0, int(awning.size.x), 8):
-			draw_rect(Rect2(awning.position + Vector2(k, 0), Vector2(4, awning.size.y)), Color(1, 1, 1, 0.35))
-		draw_string(font, Vector2(r.position.x - 10, r.position.y - 13), s["label"], HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 20, 9, Color("#2b2118"))
+		# A seller standing behind the counter would hide a sign above it.
+		var sign_y := r.end.y + 9.0 if s["seller"] == Vector2.UP else r.position.y - 23.0
+		MapPainter.sign_board(self, Vector2(r.get_center().x, sign_y), s["label"], 7)
+
+	for b in _buildings:
+		var r: Rect2 = b["rect"]
+		var small := r.size.x < 120.0
+		MapPainter.sign_board(self, Vector2(r.get_center().x, r.position.y + (9.0 if small else 22.0)), b["label"], 9 if small else 12)
+
+	for w: Dictionary in _data.get("water", []):
+		var wr := Content.to_rect(w["rect"])
+		draw_string(RomaStyle.serif(), wr.position + Vector2(0, 27), w["label"], HORIZONTAL_ALIGNMENT_CENTER, wr.size.x, 14, Color("#e8f1f6"))

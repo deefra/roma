@@ -3,7 +3,7 @@ extends RefCounted
 ## Talking to people: how they greet the player and what they say about what
 ## they remember. The choices a conversation offers come from the talk
 ## providers in game/talk/ (bread, work, street, becoming a client, favours,
-## a great man's asks, calling in favours). Part of main.gd.
+## a great man's asks, calling in favours, knucklebones). Part of main.gd.
 
 var main: Main
 
@@ -19,6 +19,8 @@ var call_ins: CallInTalk
 var stalls: StallTalk
 var wholesale: WholesaleTalk
 var grain: GrainTalk
+var gambling: GamblingTalk
+var tackle: FishingTalk
 var _providers: Array[TalkProvider] = []
 
 
@@ -34,7 +36,9 @@ func _init(game: Main) -> void:
 	stalls = StallTalk.new(game)
 	wholesale = WholesaleTalk.new(game)
 	grain = GrainTalk.new(game)
-	_providers = [bread, stalls, wholesale, grain, work, street, client, favours, patron_asks, call_ins]
+	gambling = GamblingTalk.new(game)
+	tackle = FishingTalk.new(game)
+	_providers = [bread, stalls, wholesale, grain, work, street, client, favours, patron_asks, call_ins, gambling, tackle]
 
 
 ## How someone treats the player: set by the difference in standing, then

@@ -178,6 +178,21 @@ static func lots() -> Array[String]:
 	return ids
 
 
+## The goods a keeper will buy off the player: the wholesaler's, and those with
+## a bulk_share of their own (fish, which can be caught).
+static func sellable() -> Array[String]:
+	var ids := lots()
+	for id: String in Content.goods:
+		if not ids.has(id) and Content.goods[id].get("market", {}).has("bulk_share"):
+			ids.append(id)
+	return ids
+
+
+static func bulk_share(good: String) -> float:
+	var info: Dictionary = Content.goods[good]
+	return float(info["lot"]["bulk_share"] if info.has("lot") else info["market"]["bulk_share"])
+
+
 ## The person whose job is "wholesaler", or null.
 static func dealer_record(state: GameState) -> Character:
 	for c: Character in state.npcs.values():
@@ -218,7 +233,7 @@ static func bulk_offer(state: GameState, good: String, held: int) -> Dictionary:
 	var keeper := keeper_record(state, good)
 	if keeper == null or held < 1:
 		return {"units": 0, "pay": 0}
-	var each := float(state.goods[good].price) * float(Content.goods[good]["lot"]["bulk_share"])
+	var each := float(state.goods[good].price) * bulk_share(good)
 	var units := mini(held, shelf_room(state, good))
 	units = mini(units, int(floor(float(keeper.money) / maxf(each, 0.01))))
 	if units < 1:
@@ -237,11 +252,7 @@ static func sell_bulk(state: GameState, good: String, seller: Character) -> Dict
 	seller.money += pay
 	keeper_record(state, good).money -= pay
 	Journal.money(state, keeper_record(state, good), seller, pay, "%d %s of %s in bulk" % [units, Content.goods[good]["unit_plural"], Content.goods[good]["name"]])
-	var left := int(seller.carried[good]) - units
-	if left > 0:
-		seller.carried[good] = left
-	else:
-		seller.carried.erase(good)
+	seller.take_carried(good, units)
 	var g := state.goods[good]
 	g.stock += units
 	g.made += units

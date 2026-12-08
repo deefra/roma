@@ -54,9 +54,14 @@ func update() -> void:
 		main.hud.set_prompt(String(line_text["waiting_prompt"]).replace("{count}", str(place)) + steal_note)
 	elif main.bakery.near_line():
 		main.hud.set_prompt(String(line_text["join_prompt"]).replace("{count}", str(bread.queue.size())) + steal_note)
+	elif Fishing.at_the_edge(main.state.player, main.city_map, main.player.position):
+		main.hud.set_prompt(Content.say("fishing.prompt", {"bait": Inventory.count(main.state.player, Fishing.BAIT)}))
 	elif main.nearby != null:
 		main.hud.set_prompt(Content.say("hint.talk", {"name": main.nearby.record.name, "extra": steal_note}))
 	elif steal_note != "":
 		main.hud.set_prompt(steal_note.strip_edges())
+	elif main.city_map.on_bank(main.player.position):
+		var why := Fishing.blocked(main.state.player)
+		main.hud.set_prompt(Content.say("fishing.prompt" if why == "" else "fishing.prompt_" + why, {"bait": Inventory.count(main.state.player, Fishing.BAIT)}))
 	else:
 		main.hud.set_prompt(Content.say("hint.keys"))

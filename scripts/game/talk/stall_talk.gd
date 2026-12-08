@@ -38,7 +38,7 @@ func contribute(npc: Person, options: Array) -> String:
 			if state.player.money >= int(option["amount"]):
 				options.append({"label": Content.say("loan.lend", {"amount": Money.text(int(option["amount"])), "repay": Money.text(int(option["repay"])), "days": int(option["days"])}), "call": _lend.bind(npc, option)})
 	# Goods the player carries to sell to the keeper in bulk.
-	for good in Market.lots():
+	for good in Market.sellable():
 		if Market.keeper_record(state, good) != npc.record or not main.town.stalls.is_open(good) or Ownership.owns(state, good):
 			continue
 		var held := int(state.player.carried.get(good, 0))
@@ -46,7 +46,8 @@ func contribute(npc: Person, options: Array) -> String:
 			continue
 		var info: Dictionary = Content.goods[good]
 		var offer := Market.bulk_offer(state, good, held)
-		var credit_units := Credit.units_offered(state, good, held)
+		# Only the wholesaler's goods can be left on credit.
+		var credit_units := Credit.units_offered(state, good, held) if info.has("lot") else int(offer["units"])
 		if credit_units < 1:
 			text += "\n\n" + Content.say("stall.no_room", {"good": info["name"]})
 			continue
@@ -136,8 +137,12 @@ func _units(info: Dictionary, count: int) -> String:
 func _buy(npc: Person, good: String) -> void:
 	var state := main.state
 	var info: Dictionary = Content.goods[good]
+	if Inventory.room(state.player, "good:" + good) < 1:
+		main.conversations.talk(npc, Content.say("stall.full", {"good": info["name"]}))
+		return
+	# sell_one takes the coin; the food goes in the bag.
 	if not Market.sell_one(state, good, state.player):
 		main.conversations.talk(npc, Content.say("stall.no_coin"))
 		return
-	Survival.eat(state.player, float(info["market"]["hunger_relief"]))
+	Inventory.add(state.player, "good:" + good)
 	main.conversations.talk(npc, Content.say("stall.bought", {"unit": info["unit"], "good": info["name"]}))

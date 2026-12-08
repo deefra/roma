@@ -1,0 +1,21 @@
+{
+	"_note": "Knucklebones played for a shared pool (GAME_DESIGN.md 8.6, systems/knucklebones.gd, research/gambling.md). Four bones, each showing one of faces; each bone showing one of pay_faces costs a stake into the pool; four different faces (Venus) take the pool at the end of the round, including what was paid after the Venus was thrown. Each player puts one stake into an empty pool. If more than one throws Venus in a round it is a tie: no coin moves and the round is thrown again (invented, so that throwing first is no advantage).",
+	"_verify": "The pool game comes from a letter of Augustus (Suetonius, Augustus 71), after our period: VERIFY it for the Republic and for ordinary people. Whether women played for money is not known, so only men play (VERIFY).",
+	"_simplified": "All four sides are equally likely. A real knucklebone lands on its broad sides more often.",
+	"bones": 4,
+	"faces": [1, 3, 4, 6],
+	"face_names": ["I", "III", "IV", "VI"],
+	"pay_faces": [1, 6],
+	"stakes": [0.25, 1],
+	"_who_note": "Who plays: free men who are not great men, of max_standing or less (the player too). Each day they risk what their household has to spare, or pocket money up to pocket if the household still keeps its food money, and sit down only if that covers min_stakes stakes. The player needs player_min_stakes. Someone who thinks badly of the player will not play with them. At most max_players at the table.",
+	"max_standing": 25,
+	"max_players": 4,
+	"pocket": 2.5,
+	"min_stakes": 6,
+	"player_min_stakes": 2,
+	"minutes_per_round": 3,
+	"_reveal_note": "How a round is shown, in real seconds: each player's bones tumble for tumble, then settle one by one, bone_gap apart; then a pause before the next player, longer after a Venus. Click the table to see the rest at once.",
+	"reveal": { "tumble": 0.6, "bone_gap": 0.22, "pause": 0.45, "venus_pause": 1.1 },
+	"_corner_note": "The corner behind the tenements (map.json, gaming_corner). Each day each man comes with come_chance, at an hour within arrive_hours, once he is free, and goes at one within leave_hours (only when the pool is empty). While the player is not at the table they play a pool among themselves every minutes_between_games. Made for play.",
+	"corner": { "come_chance": 0.7, "arrive_hours": [16.0, 16.75], "leave_hours": [18.5, 19.25], "minutes_between_games": 15 }
+}

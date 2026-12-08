@@ -73,6 +73,8 @@ func update() -> void:
 			what = "delivering bread" if p.record.job == "baker" else "carrying a load"
 		if town.dinners.is_busy(id):
 			what = town.dinners.doing_text(id)
+		if town.corner.is_busy(id):
+			what = "at the gaming corner"
 		if asks.repaying.has(id):
 			what = "coming to pay you back"
 		if asks.ask_of(id) != {}:

@@ -33,6 +33,10 @@ func _ready() -> void:
 	# If anything inside needs more width, grow to the left, not off screen.
 	grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	visible = false
+	var solid := StyleBoxFlat.new()
+	solid.bg_color = Color("#1c1a18")
+	solid.set_content_margin_all(8.0)
+	add_theme_stylebox_override("panel", solid)
 
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -110,9 +114,14 @@ func _ready() -> void:
 				Patronage.add_acquaintance(_main.state, g.id, float(Content.society["acquaintance"]["noticed_at"]))],
 		["Great men forget you", func() -> void: _player().acquaintance.clear()],
 		["+3 loaves carried", func() -> void: _player().loaves += 3],
+		["Bag: fishing gear and fish", func() -> void:
+			Inventory.add(_player(), "item:line_and_hook")
+			Inventory.add(_player(), "item:bait", 10)
+			Inventory.add(_player(), "good:fish", 2)],
 		["Nearest asks: a loaf", _nearest_asks.bind("loaf")],
 		["Nearest asks: coins", _nearest_asks.bind("coins")],
 		["Nearest asks: a hand", _nearest_asks.bind("hand")],
+		["Go gambling (men to the corner)", _go_gambling],
 	])
 
 	_section(box, "Work (crates)")
@@ -365,6 +374,21 @@ func _force_event(id: String) -> void:
 	if Content.work_events["events"][id].get("needs", "") == "great_house" and _main.town.work_events.master_of(dest) == null:
 		dest = Patronage.great_men(_main.state)[0].home  # as if the crate were bound for a great house
 	_main.town.work_events.fire(id, _main.player, dest, work.employer())
+
+
+## Brings the men to the gaming corner now, with coin to play, and the player.
+func _go_gambling() -> void:
+	var corner := _main.town.corner
+	corner.gather_now = true
+	for c: Character in _main.state.npcs.values():
+		if Knucklebones.would_play(c):
+			c.money = maxi(c.money, Money.of(300))
+			var p: Person = _main.npc_nodes[c.id]
+			p.come_out()
+			p.position = corner.spot() + Vector2(0, -40)
+	_player().money = maxi(_player().money, Money.of(20))
+	_go_to_point(corner.spot() + Vector2(0, 36))
+	_main.hud.toast("The men are gathering at the corner. Talk to one of them.", 4.0)
 
 
 ## Makes the nearest free named person call out for this kind of favour

@@ -1,29 +1,31 @@
 # Roma: Sandbox of the Republic
 
-[Progress](#progress) · [Screenshots](#screenshots) · [Features](#features) · [Play it](#play-it) · [Controls](#controls) · [History](#history) · [Project layout](#project-layout)
+[Progress](#progress) · [Screenshots](#screenshots) · [Before and after](#before-and-after) · [Features](#features) · [Play it](#play-it) · [Controls](#controls) · [History](#history) · [Project layout](#project-layout)
 
 **An open-ended life simulation set in the late Roman Republic, made with Godot 4.**
 
 You are born into a social class and live in a small district of Rome that notices and remembers what you do.
 There is no win state: climb, trade, scheme or steal. The world supplies rules and consequences; you supply the goals.
 
-> **Early prototype.** Only the Poor Citizen can be played for now, the art is placeholder shapes, and many numbers
+> **Early prototype.** Only the Poor Citizen can be played for now, all art is drawn by the code itself, and many numbers
 > are still being tuned.
 
 ## Progress
 
-**Current version: 0.5** (early prototype) · last updated December 2026
+**Current version: 0.6** (early prototype) · last updated December 2026
 
 | Status | Area |
 |---|---|
 | Done | A first playable district: daily life, reputation, favours and patronage, work |
 | Done | A first pass at trade: stalls, wholesale, credit and loans |
-| **Being worked on** | **A deeper economy:** supply chains, where money comes from, the cost of living |
+| Done | A new look: interface, portraits, the town, day and night |
+| **Being worked on** | **More to do:** games, fishing and other things to fill a day |
+| Coming | A deeper economy |
 | Coming | More people, with fuller lives and relationships |
 | Coming | Crime and the law courts |
 | Coming | Politics: offices, elections and the Senate |
 | Coming | Family and aging |
-| Coming | More of Rome, proper art and sound |
+| Coming | More of Rome, finished art and sound |
 
 The order may change as the game is playtested.
 
@@ -39,9 +41,26 @@ The order may change as the game is playtested.
 |---|---|
 | ![People queuing at the bakery counter](docs/screenshots/bread_line.png) | ![Porters carrying grain from a boat to the grain store](docs/screenshots/grain_boat.png) |
 
+| Lamps in the tenements after dark | Knucklebones behind the tenements |
+|---|---|
+| ![Tenement windows lit at night](docs/screenshots/night.png) | ![A game of knucklebones with four players](docs/screenshots/knucklebones.png) |
+
+| Fishing in the Tiber | Your bag |
+|---|---|
+| ![Reeling in a fish](docs/screenshots/fishing.png) | ![The bag, with fishing gear, bread, fish and vegetables](docs/screenshots/bag.png) |
+
 ![Asking the merchant for work](docs/screenshots/talk.png)
 
-*Asking the merchant for work. All art is placeholder for now.*
+*Asking the merchant for work.*
+
+---
+
+## Before and after
+
+| Before | Now |
+|---|---|
+| ![The district as it first looked](docs/screenshots/before/overview.png) | ![The district now](docs/screenshots/overview.png) |
+| ![A conversation as it first looked](docs/screenshots/before/talk.png) | ![A conversation now](docs/screenshots/talk.png) |
 
 ---
 
@@ -50,12 +69,14 @@ The order may change as the game is playtested.
 ### A living district
 - **21 named people** with homes, jobs, money, hunger and daily routines that vary from day to day.
 - A Forum, Senate House, great houses, tenements, bakery, market and river port.
+- **Day and night:** the light follows the clock, and lamps are lit indoors after dark.
 - People react to your standing: awe, respect, equality, scorn, or not seeing you at all.
 - Hunger brings beggars, unrest and protests.
 
 ### Reputation and memory
 - Crimes are **seen and heard**. Steal a loaf and word spreads at home, at the counter and in the street.
 - People treat you by what they know of you, and some will refuse to trade.
+- **Their faces show it:** each person has a portrait that looks warm, plain or cold toward you.
 - Memories fade with time.
 
 ### Favours and patronage
@@ -79,6 +100,12 @@ The order may change as the game is playtested.
 - Day work is not there every day.
 - Save up to buy goods wholesale, sell them on, offer credit, own a stall, lend and borrow.
 
+### Miscellaneous
+- **Knucklebones:** men gather behind the tenements in the afternoon. Throw for a shared pool; four different faces is Venus, and takes it.
+- **Fishing:** buy a line and hook, bait it, strike when the float goes under, and pull without snapping the line. Eat or sell the catch.
+- **A bag:** what you buy and catch goes in it. Eat from it when you are hungry; fresh food goes off after a day.
+- **Easier to use:** your own card and the city's, messages that stay out of the way, and number keys to pick a reply.
+
 ---
 
 ## Play it
@@ -96,7 +123,9 @@ The order may change as the game is playtested.
 |---|---|
 | **WASD** / arrows | Move |
 | **Shift** | Run (you may drop a crate) |
-| **E** | Talk, give, or close a conversation |
+| **E** | Talk, give, or close a conversation; fish at the water's edge |
+| **1**–**9** | Pick a reply |
+| **Tab** | Open your bag |
 | **F** | Eat a loaf you are carrying |
 | **R** | Rest or sleep |
 | **T** | Grab a loaf from the bakery counter |
@@ -138,7 +167,7 @@ real life it is marked `SIMPLIFIED`.
 | `scripts/systems/` | The rules: economy, standing, memory, patronage, laws |
 | `scripts/world/` | The map, the people on it and their daily life |
 | `scripts/game/` | Connects it all: input, conversations, time, menus |
-| `scripts/ui/` | HUD, dialogue box, character creator |
+| `scripts/ui/` | The cards on screen, dialogue box, portraits, bag, opening screen |
 
 Keys starting with `_` in the data files are notes for people; the game ignores them. A mistake in a data file is
 listed on the opening screen.

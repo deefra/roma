@@ -25,6 +25,7 @@ extends RefCounted
 ##   player_work.gd    the player's work shift, by hand or by itself
 ##   work_events.gd    what happens to the player on the road while carrying crates
 ##   dinner_life.gd    the shopping for a great house's dinner, and the guests
+##   gaming_corner.gd  knucklebones behind the tenements in the afternoon
 ##
 ## All named people are simulated in full. (A bigger city will need the
 ## rough "level of detail" simulation for people far from the player, 4.2.)
@@ -62,6 +63,7 @@ var escorts: Escorts
 var player_work: PlayerWork
 var work_events: WorkEvents
 var dinners: DinnerLife
+var corner: GamingCorner
 ## The player's figure on the map, as last seen in update().
 var player_node: Person = null
 
@@ -86,6 +88,7 @@ func _init(game_state: GameState, city: CityMap, npc_nodes: Dictionary, people_l
 	player_work = PlayerWork.new(self)
 	work_events = WorkEvents.new(self)
 	dinners = DinnerLife.new(self)
+	corner = GamingCorner.new(self)
 
 
 ## Lets go of the parts when this town is thrown away (a new life or a loaded
@@ -109,6 +112,7 @@ func close() -> void:
 	player_work = null
 	work_events = null
 	dinners = null
+	corner = null
 
 
 ## Runs every frame while the game is not paused.
@@ -145,6 +149,7 @@ func update(delta: float, game_minutes: float) -> void:
 	stalls.check()
 	porters.check()
 	dinners.check()
+	corner.check()
 	bread.serve()
 	gossip.in_street()
 	_check_patron()

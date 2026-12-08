@@ -59,11 +59,7 @@ static func stock_from_carried(state: GameState, good: String) -> int:
 	var units := mini(int(player.carried.get(good, 0)), Market.shelf_room(state, good))
 	if units < 1 or not owns(state, good):
 		return 0
-	var left := int(player.carried[good]) - units
-	if left > 0:
-		player.carried[good] = left
-	else:
-		player.carried.erase(good)
+	player.take_carried(good, units)
 	var g := state.goods[good]
 	g.stock += units
 	g.made += units

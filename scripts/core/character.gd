@@ -77,6 +77,11 @@ var trust: Dictionary = {}
 ## Goods the player carries to sell (good id -> units), bought by the lot from
 ## the wholesaler (systems/market.gd). Only the player's is used.
 var carried: Dictionary = {}
+## Other things in the bag: item id (items.json) -> how many.
+var items: Dictionary = {}
+## Of what is carried, how much has already been kept over one night, for goods
+## that spoil: good id -> units (systems/inventory.gd).
+var stale: Dictionary = {}
 ## What people owe the player (systems/credit.gd): [{"debtor", "good", "units",
 ## "owed" (quarter-asses still owed), "due_day", "overdue"}]. Only the player's is used.
 var ledger: Array[Dictionary] = []
@@ -164,6 +169,17 @@ const SAVED_FIELDS: Array[String] = [
 ]
 
 
+## Takes units of a carried good out of the bag, the oldest first.
+func take_carried(good: String, units: int) -> void:
+	var left := int(carried.get(good, 0)) - units
+	if left > 0:
+		carried[good] = left
+	else:
+		carried.erase(good)
+	if stale.has(good):
+		stale[good] = maxi(0, int(stale[good]) - units)
+
+
 func to_dict() -> Dictionary:
 	var d := {}
 	for field in SAVED_FIELDS:
@@ -172,6 +188,8 @@ func to_dict() -> Dictionary:
 	d["acquaintance"] = acquaintance.duplicate(true)
 	d["trust"] = trust.duplicate(true)
 	d["carried"] = carried.duplicate()
+	d["items"] = items.duplicate()
+	d["stale"] = stale.duplicate()
 	d["ledger"] = ledger.duplicate(true)
 	d["owned_stalls"] = owned_stalls.duplicate()
 	d["debts"] = debts.duplicate(true)
@@ -208,6 +226,15 @@ static func from_dict(d: Dictionary) -> Character:
 		for good: String in loads:
 			if int(loads[good]) > 0:
 				c.carried[good] = int(loads[good])
+	var old_food: Variant = d.get("stale", {})
+	if typeof(old_food) == TYPE_DICTIONARY:
+		for good: String in old_food:
+			c.stale[good] = int(old_food[good])
+	var things: Variant = d.get("items", {})
+	if typeof(things) == TYPE_DICTIONARY:
+		for item: String in things:
+			if int(things[item]) > 0 and Content.items["items"].has(item):
+				c.items[item] = int(things[item])
 	for e: Variant in d.get("debts", []):
 		if typeof(e) == TYPE_DICTIONARY and int(e.get("owed", 0)) > 0:
 			c.debts.append({"lender": str(e.get("lender", "")), "owed": int(e["owed"]), "due_day": int(e.get("due_day", 0)),

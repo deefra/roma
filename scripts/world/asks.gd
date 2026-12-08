@@ -111,7 +111,7 @@ func _start_repayments(player_node: Person) -> void:
 
 ## Outside, in earshot, and not in the middle of something that can't wait.
 func _free_to_approach(p: Person, player_node: Person) -> bool:
-	if p.inside != "" or not p.visible or p.chatting_with != null or town.bread.queue.has(p):
+	if p.inside != "" or not p.visible or p.chatting_with != null or town.bread.queue.has(p) or town.corner.is_busy(p.record.id):
 		return false
 	if p.position.distance_to(player_node.position) > float(Content.society["favours"]["notice_range"]):
 		return false

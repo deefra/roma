@@ -1,0 +1,22 @@
+{
+	"_note": "Fishing in the river (systems/fishing.gd). All numbers are tuning, made for play. line_sold_with and bait_sold_with: the stall (by good) whose keeper sells them; prices in asses. bank_distance: how near the water you must stand (pixels). edge_distance: this close, with bait on you, E fishes even if someone is beside you. minutes_per_cast: game minutes each cast takes. good_hours: when fish bite better. catches: fish = how many go in the bag, fight = how hard it strains the line, weight = how often. reel: the tug of war.",
+	"_verify": "Fishing the Tiber with line and hook in the late Republic, and that anyone might fish it (research/fishing.md).",
+	"line_sold_with": "wares",
+	"line_price": 5,
+	"bait_sold_with": "fish",
+	"bait_price": 1,
+	"bank_distance": 34,
+	"edge_distance": 15,
+	"minutes_per_cast": 30,
+	"wait_seconds": [2.0, 6.0],
+	"strike_seconds": 0.9,
+	"bite_chance": 0.45,
+	"good_bite_chance": 0.65,
+	"good_hours": [[5, 8], [17, 20]],
+	"reel": { "start": 0.25, "pull": 0.28, "slip": 0.07, "strain": 0.45, "ease": 0.7, "surge_every": [0.8, 2.0], "surge_seconds": 0.5, "surge_strain": 2.0 },
+	"catches": [
+		{ "name": "a fish", "fish": 1, "fight": 1.0, "weight": 70 },
+		{ "name": "a big fish, enough for two", "fish": 2, "fight": 1.7, "weight": 15 },
+		{ "name": "an old sandal", "fish": 0, "fight": 0.35, "weight": 15 }
+	]
+}

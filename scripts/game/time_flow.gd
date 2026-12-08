@@ -126,6 +126,7 @@ func start_new_day() -> void:
 	var told := Lending.new_day(main.state)
 	# Before the stalls are stocked, so rent comes out of yesterday's takings.
 	told.append_array(Incomes.new_day(main.state))
+	told.append_array(Inventory.new_day(main.state))
 	# What yesterday's trade taught each seller, before they order again.
 	Orders.new_day(main.state)
 	Economy.new_day(main.state)

@@ -41,8 +41,7 @@ func confirm_new_life() -> void:
 func return_to_creator() -> void:
 	main.clear_world()
 	main.state = null
-	main.hud.set_status("")
-	main.hud.set_prompt("")
+	main.hud.clear_status()
 	main.hud.toast("", 0.0)
 	main.camera.position_smoothing_enabled = false
 	main.camera.position = main.city_map.world_size / 2.0

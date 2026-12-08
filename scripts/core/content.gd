@@ -34,6 +34,12 @@ var economy: Dictionary = {}
 var work_events: Dictionary = {}
 ## The great houses' dinners (dinners.json).
 var dinners: Dictionary = {}
+## Knucklebones (gambling.json).
+var gambling: Dictionary = {}
+## What the bag shows and holds (items.json).
+var items: Dictionary = {}
+## Fishing in the river (fishing.json).
+var fishing: Dictionary = {}
 var laws: Dictionary = {}
 var dialogue: Dictionary = {}
 ## Witnesses, opinions, gossip and patronage (society.json).
@@ -75,6 +81,9 @@ func load_all() -> void:
 	economy = _load_file("economy.json")
 	work_events = _load_file("work_events.json")
 	dinners = _load_file("dinners.json")
+	gambling = _load_file("gambling.json")
+	items = _load_file("items.json")
+	fishing = _load_file("fishing.json")
 	laws = _load_file("laws.json")
 	dialogue = _load_file("dialogue.json")
 	text = _load_file("text.json")
@@ -105,6 +114,9 @@ func load_all() -> void:
 		_validate_all()
 		_validate_work_events()
 		_validate_dinners()
+		_validate_gambling()
+		_validate_items()
+		_validate_fishing()
 
 	for e in errors:
 		push_error("[Content] " + e)
@@ -309,18 +321,42 @@ func _validate_stations() -> void:
 		if not _census_ids.has(s.get("census_class")):
 			_fail(where, "census_class \"%s\" is not listed in social.json" % s.get("census_class"))
 
+## What the town is drawn with (world/map_painter.gd).
+func _validate_map_looks() -> void:
+	for entry: Variant in map["scenery"]:
+		if typeof(entry) != TYPE_DICTIONARY or not MapPainter.SCENERY_KINDS.has(str(entry.get("kind", ""))) or not _is_pair(entry.get("at")):
+			_fail("map.json, scenery", "each needs \"kind\" (one of %s) and \"at\": [x, y]" % ", ".join(MapPainter.SCENERY_KINDS))
+	for at: Variant in map["smoke"]:
+		if not _is_pair(at):
+			_fail("map.json, smoke", "each needs to be [x, y]")
+	for entry: Variant in map["light"]:
+		if typeof(entry) != TYPE_ARRAY or entry.size() != 2 or not Color.html_is_valid(str(entry[1])):
+			_fail("map.json, light", "each needs to be [hour, \"#colour\"]")
+	for b: Variant in map.get("buildings", []):
+		if typeof(b) == TYPE_DICTIONARY and not MapPainter.BUILDING_STYLES.has(str(b.get("style", ""))):
+			_fail("map.json, building \"%s\"" % b.get("id", "?"), "\"style\" must be one of %s" % ", ".join(MapPainter.BUILDING_STYLES))
+	for s: Variant in map.get("stalls", []):
+		if typeof(s) == TYPE_DICTIONARY and not MapPainter.STALL_LOOKS.has(str(s.get("look", ""))):
+			_fail("map.json, stall \"%s\"" % s.get("id", "?"), "\"look\" must be one of %s" % ", ".join(MapPainter.STALL_LOOKS))
+
+
+func _is_pair(v: Variant) -> bool:
+	return typeof(v) == TYPE_ARRAY and v.size() == 2
+
+
 func _validate_map() -> void:
 	if _check("map.json", map, {
-			"world_size": "pair", "ground": "dict", "road_color": "color",
-			"roads": "array", "plaza": "dict", "places": "array", "stalls?": "array", "buildings": "array", "roles": "dict", "water?": "array", "quays?": "array", "place_names?": "array"}):
+			"world_size": "pair", "gaming_corner": "pair", "ground": "dict", "road_color": "color",
+			"roads": "array", "plaza": "dict", "places": "array", "stalls?": "array", "buildings": "array", "roles": "dict", "water?": "array", "quays?": "array", "place_names?": "array", "scenery": "array", "smoke": "array", "light": "array"}):
 		if map.has("water"):
 			_check_list("map.json", "water", map["water"], {"rect": "rect", "color": "color", "label": "string"})
-		_check("map.json, ground", map["ground"], {"tile": "int", "color_a": "color", "color_b": "color"})
+		_check("map.json, ground", map["ground"], {"earth": "color", "grass": "color"})
+		_validate_map_looks()
 		_check("map.json, plaza", map["plaza"], {"rect": "rect", "color": "color", "label": "string", "label_color": "color", "pool": "pair"})
 		for i in map["roads"].size():
 			if _type_problem(map["roads"][i], "rect") != "":
 				_fail("map.json, road %d" % (i + 1), "should be four numbers like [0, 720, 1800, 70]")
-		_building_ids = _check_list("map.json", "buildings", map["buildings"], {"id": "string", "label": "string", "rect": "rect", "wall": "color", "roof": "color", "landlord?": "string"})
+		_building_ids = _check_list("map.json", "buildings", map["buildings"], {"id": "string", "label": "string", "style": "string", "rect": "rect", "wall": "color", "roof": "color", "landlord?": "string"})
 		_place_ids = _check_list("map.json", "places", map["places"], {"id": "string", "center": "pair", "radius": "number"})
 		if _check("map.json, roles", map["roles"], {"public_square": "string", "senate_house": "string", "bakery": "string"}):
 			for role: String in ["public_square", "senate_house", "bakery"]:
@@ -329,7 +365,7 @@ func _validate_map() -> void:
 				if not known.has(role_id):
 					_fail("map.json, roles", "%s is \"%s\", which is not a %s in this file" % [role, role_id, "place" if role == "public_square" else "building"])
 		if map.has("stalls"):
-			_stall_ids = _check_list("map.json", "stalls", map["stalls"], {"id": "string", "label": "string", "rect": "rect", "awning": "color", "seller_side?": "string", "queue?": "pair"})
+			_stall_ids = _check_list("map.json", "stalls", map["stalls"], {"id": "string", "label": "string", "rect": "rect", "awning": "color", "look": "string", "seller_side?": "string", "queue?": "pair"})
 			for st: Dictionary in map["stalls"]:
 				if not ["north", "south"].has(st.get("seller_side", "south")):
 					_fail("map.json, stall \"%s\"" % st.get("id", "?"), "seller_side should be \"north\" or \"south\"")
@@ -460,7 +496,7 @@ func _validate_goods() -> void:
 			if goods[id].has("market"):
 				_check(where + ", market", goods[id]["market"], {
 					"per_person_per_day": "number", "supply_ratio": "number", "supply_variation": "number",
-					"min_price": "money", "max_price": "money", "hunger_relief?": "number", "each_mouth?": "bool", "cost_share": "number", "stall_price": "money", "passers_per_day?": "number"})
+					"min_price": "money", "max_price": "money", "hunger_relief?": "number", "each_mouth?": "bool", "bulk_share?": "number", "cost_share": "number", "stall_price": "money", "passers_per_day?": "number"})
 			if goods[id].has("lot"):
 				if not goods[id].has("market"):
 					_fail(where, "a good sold in lots needs a \"market\" block")
@@ -700,7 +736,7 @@ func _validate_dialogue() -> void:
 		var patron_ask_lines := {"offer": "string", "accept": "string", "accepted": "string", "reminder": "string", "done": "string", "failed": "string"}
 		for kind: String in ["escort", "summon"]:
 			_check("dialogue.json, patron_asks, %s" % kind, dialogue["patron_asks"][kind], patron_ask_lines)
-		_check("dialogue.json, asks, carry", dialogue["asks"]["carry"], {"buy": "string", "full": "string", "eat": "string", "none": "string"})
+		_check("dialogue.json, asks, carry", dialogue["asks"]["carry"], {"full": "string", "eat": "string", "none": "string"})
 		var theft_lines := {}
 		for k: String in ["confront", "confront_pay", "confront_refuse", "paid", "refused", "refuse_trade", "refuse_trade_master", "victim", "saw", "heard", "told", "told_unknown"]:
 			theft_lines[k] = "string"
@@ -763,6 +799,46 @@ func _check_list(file: String, list_name: String, list: Array, schema: Dictionar
 				_fail(where, "id \"%s\" is used more than once" % entry["id"])
 			ids.append(entry["id"])
 	return ids
+
+
+func _validate_fishing() -> void:
+	var file := "fishing.json"
+	if not _check(file, fishing, {"line_sold_with": "string", "line_price": "money", "bait_sold_with": "string", "bait_price": "money", "bank_distance": "number", "edge_distance": "number",
+			"minutes_per_cast": "number", "wait_seconds": "pair", "strike_seconds": "number", "bite_chance": "number", "good_bite_chance": "number",
+			"good_hours": "array", "reel": "dict", "catches": "array"}):
+		return
+	for key: String in ["line_sold_with", "bait_sold_with"]:
+		if not goods.has(fishing[key]):
+			_fail(file, "%s is \"%s\", which is not in goods.json" % [key, fishing[key]])
+	_check(file + ", reel", fishing["reel"], {"start": "number", "pull": "number", "slip": "number", "strain": "number", "ease": "number", "surge_every": "pair", "surge_seconds": "number", "surge_strain": "number"})
+	_check_list(file, "catches", fishing["catches"], {"name": "string", "fish": "int", "fight": "number", "weight": "number"})
+
+
+func _validate_items() -> void:
+	var file := "items.json"
+	if not _check(file, items, {"loaf": "dict", "items": "dict", "goods": "dict"}):
+		return
+	_check(file + ", loaf", items["loaf"], {"name": "string", "description": "string", "icon": "string"})
+	for id: String in items["items"]:
+		_check("%s, item \"%s\"" % [file, id], items["items"][id], {"name": "string", "description": "string", "icon": "string", "limit": "int", "keep?": "bool"})
+	for id: String in items["goods"]:
+		if not goods.has(id):
+			_fail(file, "\"%s\" is not in goods.json" % id)
+		_check("%s, good \"%s\"" % [file, id], items["goods"][id], {"description": "string", "icon": "string", "limit": "int"})
+
+
+func _validate_gambling() -> void:
+	var file := "gambling.json"
+	if not _check(file, gambling, {"bones": "int", "faces": "array", "face_names": "array", "pay_faces": "array", "stakes": "money_list", "max_standing": "int", "max_players": "int", "corner": "dict", "reveal": "dict", "pocket": "money", "min_stakes": "int", "player_min_stakes": "int", "minutes_per_round": "number"}):
+		return
+	if gambling["faces"].size() != gambling["face_names"].size():
+		_fail(file, "faces and face_names must be the same length")
+	if gambling["bones"] > gambling["faces"].size():
+		_fail(file, "more bones than faces: a Venus (all different) could never be thrown")
+	if gambling["stakes"].is_empty():
+		_fail(file, "there must be at least one stake")
+	_check(file + ", reveal", gambling["reveal"], {"tumble": "number", "bone_gap": "number", "pause": "number", "venus_pause": "number"})
+	_check(file + ", corner", gambling["corner"], {"come_chance": "number", "arrive_hours": "pair", "leave_hours": "pair", "minutes_between_games": "number"})
 
 
 func _check(where: String, value: Variant, schema: Dictionary) -> bool:

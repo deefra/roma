@@ -55,6 +55,10 @@ var menus := MainMenus.new(self)
 var status := StatusText.new(self)
 var prompt := NearbyPrompt.new(self)
 var camera_rig := CameraRig.new(self)
+## The bag (Tab).
+var bag := InventoryScreen.new()
+## Fishing in the river.
+var fishing := FishingView.new()
 
 ## How many times faster than normal the world runs (dev tool; 1 = normal).
 var time_speed: float:
@@ -88,6 +92,13 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(func() -> void: camera_rig.set_zoom(camera.zoom.x))
 
 	dialogue.closed.connect(conversations.bread.finish_purchase)
+	dialogue.find_speaker = _speaker
+	bag.who = func() -> Character: return null if state == null else state.player
+	$UI.add_child(bag)
+	$UI.move_child(bag, creator.get_index())
+	fishing.main = self
+	$UI.add_child(fishing)
+	$UI.move_child(fishing, creator.get_index())
 	city_map.build(Content.map)
 	var size := city_map.world_size
 	camera.limit_left = 0
@@ -168,8 +179,23 @@ func _set_dialogue_names() -> void:
 	dialogue.set_names(people, places)
 
 
+## Who the dialogue box's title names, for their portrait, or {}.
+func _speaker(title: String) -> Dictionary:
+	if state == null:
+		return {}
+	for c: Character in state.npcs.values():
+		if c.name == title:
+			var opinion := Memory.opinion_of_player(state, c)
+			var r: Dictionary = Content.society["reactions"]
+			var mood := 1 if opinion >= int(r["tier_up_one_at"]) else (-1 if opinion <= int(r["tier_down_one_at"]) else 0)
+			return {"person": c, "mood": mood, "role": String(Content.jobs.get(c.job, {}).get("name", ""))}
+	return {}
+
+
 ## Removes everyone from the map and forgets the town (a new life, or a loaded game).
 func clear_world() -> void:
+	bag.close()
+	fishing.close()
 	dialogue.close()
 	for c in people_layer.get_children():
 		people_layer.remove_child(c)
@@ -230,20 +256,22 @@ func _process(delta: float) -> void:
 		return
 	if time_flow.is_skipping():
 		time_flow.continue_skip(delta)
-	elif not dialogue.is_open:
+	elif not dialogue.is_open and not bag.visible and not fishing.visible:
 		bakery.walk_in_line(delta)
 		input_router.move_player(delta)
 		time_flow.simulate(delta * time_flow.speed)
 		time_flow.check_collapse()
 		prompt.update()
 	camera.position = player.position
-	hud.show_prompt(not dialogue.is_open)
+	hud.show_prompt(not dialogue.is_open and not bag.visible and not fishing.visible)
 	_update_work_marker()
+	city_map.show_time(state.clock.minute_of_day())
 	# The status block is long to build and changes slowly: refresh it a few times a second.
 	_status_age += delta
-	if _status_age >= STATUS_REFRESH_SECONDS:
+	# Not while the bones are still falling: the purse would give the result away.
+	if _status_age >= STATUS_REFRESH_SECONDS and not conversations.gambling.revealing():
 		_status_age = 0.0
-		hud.set_status(status.text())
+		hud.set_status(status.data())
 
 
 func _unhandled_input(event: InputEvent) -> void:

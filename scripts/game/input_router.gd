@@ -46,14 +46,38 @@ func handle(event: InputEvent) -> void:
 		if key.keycode == KEY_ESCAPE and shift.active and not shift.by_hand:
 			main.conversations.work.stop_early()
 		return
+	# Fishing: strike and pull with E or Space, Esc to stop.
+	if main.fishing.visible:
+		if key.keycode == KEY_E or key.keycode == KEY_SPACE:
+			main.fishing.press()
+		elif key.keycode == KEY_ESCAPE:
+			main.fishing.close()
+		return
+	# With the bag open, only closing it does anything.
+	if main.bag.visible:
+		if key.keycode == KEY_TAB or key.keycode == KEY_ESCAPE:
+			main.bag.close()
+		return
+	if key.keycode == KEY_TAB:
+		if not main.dialogue.is_open:
+			main.bag.open()
+		return
+	# 1 to 9 pick a choice in the box that is open.
+	if main.dialogue.is_open and key.keycode >= KEY_1 and key.keycode <= KEY_9:
+		main.dialogue.choose(key.keycode - KEY_1)
+		return
 	match key.keycode:
 		KEY_E:
 			if main.dialogue.is_open:
 				main.dialogue.close()
 			elif main.bakery.near_line():
 				main.bakery.join_line()
+			elif Fishing.at_the_edge(main.state.player, main.city_map, main.player.position):
+				main.fishing.open()
 			elif main.nearby != null and is_instance_valid(main.nearby):
 				main.conversations.talk(main.nearby)
+			elif main.city_map.on_bank(main.player.position):
+				main.fishing.open()
 		KEY_ESCAPE:
 			if main.dialogue.is_open:
 				main.dialogue.close()
