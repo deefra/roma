@@ -19,8 +19,7 @@ There is no win state: climb, trade, scheme or steal. The world supplies rules a
 | Done | A first playable district: daily life, reputation, favours and patronage, work |
 | Done | A first pass at trade: stalls, wholesale, credit and loans |
 | Done | A new look: interface, portraits, the town, day and night |
-| **Being worked on** | **More to do:** games, fishing and other things to fill a day |
-| Coming | A deeper economy |
+| **Being worked on** | **A deeper economy:** supply chains, where money comes from, the cost of living |
 | Coming | More people, with fuller lives and relationships |
 | Coming | Crime and the law courts |
 | Coming | Politics: offices, elections and the Senate |
@@ -29,9 +28,11 @@ There is no win state: climb, trade, scheme or steal. The world supplies rules a
 
 The order may change as the game is playtested.
 
+Smaller features, such as games and other things to do, will be added from time to time throughout the project.
+
 ---
 
-![The district: Forum, Senate House, great houses, tenements, market and the Tiber](docs/screenshots/overview.png)
+![The district: Forum, Senate House, great houses, tenements, market and the Tiber](docs/screenshots/overview_v06.png)
 
 ---
 
@@ -39,7 +40,7 @@ The order may change as the game is playtested.
 
 | The morning bread line | A grain boat being unloaded |
 |---|---|
-| ![People queuing at the bakery counter](docs/screenshots/bread_line.png) | ![Porters carrying grain from a boat to the grain store](docs/screenshots/grain_boat.png) |
+| ![People queuing at the bakery counter](docs/screenshots/bread_line_v06.png) | ![Porters carrying grain from a boat to the grain store](docs/screenshots/grain_boat_v06.png) |
 
 | Lamps in the tenements after dark | Knucklebones behind the tenements |
 |---|---|
@@ -49,7 +50,7 @@ The order may change as the game is playtested.
 |---|---|
 | ![Reeling in a fish](docs/screenshots/fishing.png) | ![The bag, with fishing gear, bread, fish and vegetables](docs/screenshots/bag.png) |
 
-![Asking the merchant for work](docs/screenshots/talk.png)
+![Asking the merchant for work](docs/screenshots/talk_v06.png)
 
 *Asking the merchant for work.*
 
@@ -59,8 +60,8 @@ The order may change as the game is playtested.
 
 | Before | Now |
 |---|---|
-| ![The district as it first looked](docs/screenshots/before/overview.png) | ![The district now](docs/screenshots/overview.png) |
-| ![A conversation as it first looked](docs/screenshots/before/talk.png) | ![A conversation now](docs/screenshots/talk.png) |
+| ![The district as it first looked](docs/screenshots/before/overview.png) | ![The district now](docs/screenshots/overview_v06.png) |
+| ![A conversation as it first looked](docs/screenshots/before/talk.png) | ![A conversation now](docs/screenshots/talk_v06.png) |
 
 ---
 
