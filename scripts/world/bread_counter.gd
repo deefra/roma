@@ -30,19 +30,29 @@ func _init(t: TownLife) -> void:
 # ---------------------------------------------------------------------------
 
 func eat_if_hungry(c: Character) -> void:
-	if c.loaves > 0 and c.hunger >= float(Content.economy["bread"]["eat_when_hunger"]):
+	Household.eat_fresh(c)
+	var at := float(Content.economy["bread"]["eat_when_hunger"])
+	if c.loaves > 0 and c.hunger >= at:
 		c.loaves -= 1
 		Economy.eat_loaf(c)
+	# Then the family at home, from the same bread: a loaf is shared between them.
+	if c.mouths > 0 and c.loaves > 0 and c.family_hunger >= at:
+		c.loaves -= 1
+		c.family_hunger = maxf(0.0, c.family_hunger - float(Content.economy["bread"]["hunger_relief"]) / c.mouths)
+
+
+## How many loaves a person keeps at home: for themselves and their family.
+func loaves_wanted(c: Character) -> int:
+	return Household.loaves_wanted(c)
 
 
 func needs_bread(c: Character) -> bool:
-	var keep := int(Content.economy["bread"]["loaves_to_keep"])
 	match c.shops:
 		"self":
-			return c.loaves < keep
+			return c.loaves < loaves_wanted(c)
 		"household":
 			for member in household(c):
-				if member.loaves < keep:
+				if member.loaves < loaves_wanted(member):
 					return true
 	return false
 
@@ -264,8 +274,13 @@ func _buy_bread(p: Person, at_least_one: bool = false) -> void:
 	var keep := int(Content.economy["bread"]["loaves_to_keep"])
 	for r in keep:
 		for member in members:
-			if member.loaves <= r:
+			while member.loaves < (r + 1) * (1 + member.mouths):
 				if not Economy.sell_loaf(state, payer):
+					if state.bread().stock < 1:
+						var short := 0
+						for other in members:
+							short += maxi(0, loaves_wanted(other) - other.loaves)
+						Orders.turned_away(state.bread(), payer.id, short)
 					town.gossip.at_counter(c)
 					return
 				member.loaves += 1
@@ -339,8 +354,8 @@ func return_to_oven(p: Person, act: Activity) -> bool:
 ## The baker's own household takes its bread before any goes on sale.
 func _keep_household_bread(baker_c: Character) -> void:
 	var state := town.state
-	var keep := int(Content.economy["bread"]["loaves_to_keep"])
 	for member in household(baker_c):
-		while member.loaves < keep and state.bread().in_store > 0:
+		while member.loaves < loaves_wanted(member) and state.bread().in_store > 0:
 			member.loaves += 1
+			Orders.sold(state.bread(), member.id)
 			state.bread().in_store -= 1

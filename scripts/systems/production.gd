@@ -43,9 +43,21 @@ static func keeper_of(state: GameState, business: BusinessState) -> Character:
 	return state.npcs.get(business.keeper) if business != null else null
 
 
-## Units the district would want in a day: everyone named, plus the player.
-static func expected_demand(state: GameState, good: String) -> float:
-	return (state.npcs.size() + 1) * float(Content.goods[good]["demand"]["per_person_per_day"])
+## Units the makers of a good expect to be asked for in a day: their usual sales
+## (orders.gd), and any dinner ordered for `day` (-1 = today).
+static func expected_demand(state: GameState, good: String, day: int = -1) -> float:
+	var total := float(Dinners.ordered(state, good, state.clock.day_index() if day < 0 else day))
+	for b: BusinessState in state.businesses.values():
+		if b.goods.has(good):
+			total += Orders.usual(state, good, b.goods[good])
+	return total
+
+
+## The share of that one business expects: its own usual sales, and its part of
+## the dinner orders.
+static func expected_at(state: GameState, business: BusinessState, good: String, day: int = -1) -> float:
+	var dinners := float(Dinners.ordered(state, good, state.clock.day_index() if day < 0 else day))
+	return Orders.usual(state, good, business.goods[good]) + dinners / makers_of(state, good)
 
 
 ## Runs at the start of each day.
@@ -85,12 +97,14 @@ static func check(state: GameState, business: BusinessState) -> Restock:
 static func restock(state: GameState, business: BusinessState) -> Restock:
 	var keeper := keeper_of(state, business)
 	var wanted := {}
+	# Shopping in the afternoon is for tomorrow.
+	var day := state.clock.day_index() + (1 if state.clock.hour() >= 12 else 0)
 	for good: String in business.goods:
 		if not Content.goods[good].has("recipe"):
 			continue
 		var cfg: Dictionary = Content.goods[good]["demand"]
 		# Enough for the biggest day the plan can come to.
-		var most := ceili(expected_demand(state, good) / makers_of(state, good) * float(cfg["supply_ratio"]) * (1.0 + float(cfg["supply_variation"])) * Economy._supply_multiplier(state, good))
+		var most := ceili(expected_at(state, business, good, day) * float(cfg["supply_ratio"]) * (1.0 + float(cfg["supply_variation"])) * Economy._supply_multiplier(state, good))
 		for input: String in Content.goods[good]["recipe"]["needs"]:
 			if Content.goods[input]["source"] != "outside":
 				wanted[input] = float(wanted.get(input, 0.0)) + _needed(good, input, most)
@@ -100,6 +114,9 @@ static func restock(state: GameState, business: BusinessState) -> Restock:
 		if missing <= 0.0001:
 			continue
 		var seller := seller_for(state, input)
+		if seller != null and seller.goods.has(input):
+			# What was asked for, had or not, is what the dealer learns from.
+			seller.goods[input].asked = snappedf(seller.goods[input].asked + missing, 0.001)
 		var amount := 0.0
 		if keeper != null and seller != null:
 			amount = minf(minf(missing, Shipments.stored(seller, input)), float(keeper.money) / maxf(float(_input_price(state, input)), 1.0))
@@ -136,8 +153,7 @@ static func make(state: GameState, business: BusinessState, good: String) -> voi
 		# Yesterday's leftovers are spoiled.
 		g.stock = 0
 		g.in_store = 0
-	# Several makers of a good share the demand for it.
-	var demand := expected_demand(state, good) / makers_of(state, good)
+	var demand := expected_at(state, business, good)
 	var variation := float(cfg["supply_variation"])
 	var planned := roundi(demand * float(cfg["supply_ratio"]) * (1.0 + randf_range(-variation, variation)) * Economy._supply_multiplier(state, good))
 	planned = maxi(planned - g.stock - g.in_store, 0)
@@ -170,7 +186,7 @@ static func reprice(state: GameState) -> void:
 				continue
 			var g := b.goods[good]
 			var supply := g.made if Content.goods[good].get("perishes", false) else g.stock + g.in_store
-			g.price = _price(state, good, expected_demand(state, good) / makers_of(state, good), supply)
+			g.price = _price(state, good, expected_at(state, b, good), supply)
 
 
 static func _price(state: GameState, good: String, demand: float, supply: int) -> int:

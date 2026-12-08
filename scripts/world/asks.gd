@@ -37,6 +37,7 @@ func check(player_node: Person) -> void:
 	var state := town.state
 	var now := state.clock.minutes
 	Favours.break_overdue(state)
+	_wait_from_arrival(player_node, now)
 	_close_stale(player_node, now)
 	_pay_back_on_arrival(player_node)
 	if paused or now < _next_check:
@@ -216,6 +217,18 @@ func _could_ask(p: Person, player_node: Person) -> bool:
 	if state.clock.day_index() - int(_last_ask_day.get(c.id, -1000)) < int(cfg["again_after_days"]):
 		return false
 	return Memory.opinion_of_player(state, c) >= int(cfg["min_opinion"])
+
+
+## Someone walking up to the player starts waiting for an answer when they
+## reach him, not when they first call out.
+func _wait_from_arrival(player_node: Person, now: float) -> void:
+	for id: String in open:
+		var p: Person = town.npcs.get(id)
+		if p == null or not open[id]["follows"] or open[id].get("arrived", false):
+			continue
+		if p.position.distance_to(player_node.position) < float(Content.settings["talk_distance"]):
+			open[id]["arrived"] = true
+			open[id]["until"] = now + float(Content.society["favours"]["call_out_minutes"])
 
 
 ## Calls that were answered by walking away, or that have gone on too long, lapse.

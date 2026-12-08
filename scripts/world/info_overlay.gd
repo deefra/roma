@@ -71,6 +71,8 @@ func update() -> void:
 			what = "selling bread (%d on the counter)" % state.bread().stock
 		elif p.carrying:
 			what = "delivering bread" if p.record.job == "baker" else "carrying a load"
+		if town.dinners.is_busy(id):
+			what = town.dinners.doing_text(id)
 		if asks.repaying.has(id):
 			what = "coming to pay you back"
 		if asks.ask_of(id) != {}:
@@ -86,3 +88,7 @@ func update() -> void:
 		var opinion := Memory.opinion_of_player(state, c)
 		var knows := " | knows of %d theft(s), opinion %d" % [c.memories.size(), opinion] if not c.memories.is_empty() else ""
 		p.info_text = "%s | hunger %d | bread %d | %s%s" % [what, int(c.hunger), c.loaves, Money.text(c.money), knows]
+		if c.budget > 0:
+			p.info_text += " | %s to spare" % Money.text(c.budget)
+		if c.mouths > 0:
+			p.info_text += " | %d at home, hunger %d" % [c.mouths, int(c.family_hunger)]

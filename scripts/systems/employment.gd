@@ -31,6 +31,32 @@ static func can_pay(_state: GameState, employer: Character) -> bool:
 	return employer.money >= int(Content.economy["work"]["pay"][1])
 
 
+## Work is not there every day (GAME_DESIGN.md 8.5, research/poverty.md): with
+## `chance`, or `lean_chance` in the lean months (economy.json, work), there is
+## work for `who` today. The same answer all day and after loading, but
+## different from one game to the next.
+static func offered(state: GameState, who: String, chance: float, lean_chance: float) -> bool:
+	var lean: bool = Content.economy["work"]["lean_months"].has(state.clock.month_id())
+	var game := int(state.flags.get_or_add("work_seed", randi()))
+	return DailyRng.make("work%d" % game, who, state.clock.day_index()).randf() < (lean_chance if lean else chance)
+
+
+## Whether this employer has anything for the player to carry today.
+static func has_work(state: GameState, employer_id: String) -> bool:
+	var cfg: Dictionary = Content.economy["work"]
+	return state.flags.get("always_work", false) or offered(state, employer_id, float(cfg["offer_chance"]), float(cfg["lean_offer_chance"]))
+
+
+## The player works one shift a day.
+static func worked_today(state: GameState) -> bool:
+	return state.player.last_shift_day == state.clock.day_index()
+
+
+## Everything it takes to start a shift for this employer now.
+static func can_take_on(state: GameState, employer: Character) -> bool:
+	return willing(state, employer.id) and not worked_today(state) and has_work(state, employer.id) and can_pay(state, employer)
+
+
 ## Whether he takes the player on today. The same answer all day (worked out
 ## from him and the date), and after loading a save.
 static func willing(state: GameState, employer_id: String) -> bool:

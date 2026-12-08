@@ -17,10 +17,20 @@ var wanted := 0
 var in_store := 0
 ## How many of today's deliveries (economy.json, bread, deliveries) have been made.
 var deliveries_made := 0
+## Learned by the seller (systems/orders.gd): usual daily sales (-1 = no figure
+## yet), units sold today, and who was turned away today (id -> units).
+var usual := -1.0
+var sold := 0
+var missed: Dictionary = {}
+## For a dealer: how much has been asked of them today.
+var asked := 0.0
+## Yesterday's turned away and unsold, for the economy report. Not saved.
+var last_missed := 0
+var last_left := 0
 
 
 func to_dict() -> Dictionary:
-	return {"price": price, "stock": stock, "made": made, "wanted": wanted, "in_store": in_store, "deliveries_made": deliveries_made}
+	return {"price": price, "stock": stock, "made": made, "wanted": wanted, "in_store": in_store, "deliveries_made": deliveries_made, "usual": usual, "sold": sold, "missed": missed.duplicate(), "asked": asked}
 
 
 ## True if the keeper could not afford all the goods he wanted today.
@@ -36,4 +46,11 @@ static func from_dict(d: Dictionary, normal_price: int) -> GoodState:
 	g.wanted = int(d.get("wanted", g.made))
 	g.in_store = int(d.get("in_store", 0))
 	g.deliveries_made = int(d.get("deliveries_made", 0))
+	g.usual = float(d.get("usual", -1.0))
+	g.sold = int(d.get("sold", 0))
+	g.asked = float(d.get("asked", 0.0))
+	var turned: Variant = d.get("missed", {})
+	if typeof(turned) == TYPE_DICTIONARY:
+		for who: String in turned:
+			g.missed[who] = int(turned[who])
 	return g

@@ -12,7 +12,8 @@ extends ActivityHandler
 func start(p: Person, act: Activity) -> void:
 	var c := p.record
 	var job: Dictionary = Content.jobs.get(c.job, {})
-	act.hired = act.forced or act.hired or randf() < float(job.get("hire_chance", 1.0))
+	var chance := float(job.get("hire_chance", 1.0))
+	act.hired = act.forced or act.hired or Employment.offered(town.state, c.id, chance, float(job.get("lean_hire_chance", chance)))
 	if not act.hired:
 		# No work today: hang about the Forum hoping for something.
 		p.travel_to(town.map.spot_at(Content.place_for("public_square")), func() -> void: p.anchor_here(50.0))

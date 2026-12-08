@@ -9,6 +9,8 @@ static func add_hunger(c: Character, game_minutes: float) -> void:
 	var days := float(Content.economy["survival"]["days_from_full_to_starving"])
 	var per_minute := 100.0 / (days * GameClock.MINUTES_PER_DAY)
 	c.hunger = minf(100.0, c.hunger + per_minute * game_minutes)
+	if c.mouths > 0:
+		c.family_hunger = minf(100.0, c.family_hunger + per_minute * game_minutes)
 
 
 static func eat(c: Character, relief: float) -> void:

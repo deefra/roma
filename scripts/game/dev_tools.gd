@@ -130,6 +130,11 @@ func _ready() -> void:
 
 	_section(box, "Economy (stalls and wholesale)")
 	var economy_buttons: Array = [
+		["A great man gives a dinner today", func() -> void:
+			for host in Dinners.hosts(_main.state):
+				if not Dinners.plan(_main.state, host, _main.state.clock.day_index()).is_empty():
+					_main.hud.toast("%s gives a dinner today (shopping until hour %d)." % [host.name, int(Content.dinners["shop_until_hour"])], 4.0)
+					return],
 		["Restock the stalls", func() -> void:
 			Market.new_day(_main.state)
 			_main.hud.toast("The stalls are stocked as at dawn.", 2.5)],
@@ -336,7 +341,11 @@ func _start_shift_by_hand() -> void:
 		var p: Person = _main.npc_nodes[id]
 		if p.record.role == "merchant":
 			_main.player.position = town.work.work_spot(p.record)
+			# A dev shift ignores the one-a-day limit and slack days.
+			_main.state.player.last_shift_day = -1
+			_main.state.flags["always_work"] = true
 			_main.conversations.work.work_by_hand(p)
+			_main.state.flags.erase("always_work")
 			return
 
 

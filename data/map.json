@@ -26,12 +26,15 @@
 	"quays": [
 		{ "id": "grain_quay", "landing": [1350, 1244], "boat": [1350, 1278] }
 	],
+	"place_names": ["Rome", "Forum", "Tiber", "Senate House", "warehouse"],
 	"places": [
 		{ "id": "forum", "center": [900, 610], "radius": 150 }
 	],
 	"_stalls": "Stalls and counters: a table with an awning. The seller stands on seller_side (default south); customers come from the other side. queue: the direction a line of customers runs, starting in front of the stall.",
 	"stalls": [
 		{ "id": "bakery_counter", "label": "Bread", "rect": [902, 948, 30, 12], "awning": "#c98a3a", "seller_side": "north", "queue": [0, 1] },
+		{ "id": "stall_wine", "label": "Wine", "rect": [880, 812, 40, 16], "awning": "#6b2d4a" },
+		{ "id": "stall_fish", "label": "Fish", "rect": [928, 812, 40, 16], "awning": "#4f86a8" },
 		{ "id": "stall_cloth", "label": "Cloth", "rect": [975, 812, 40, 16], "awning": "#a33a3a" },
 		{ "id": "stall_vegetables", "label": "Vegetables", "rect": [1022, 812, 40, 16], "awning": "#5f7f3a" },
 		{ "id": "stall_wares", "label": "Wares", "rect": [1069, 812, 36, 16], "awning": "#3a5f8f" }

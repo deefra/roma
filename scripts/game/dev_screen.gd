@@ -202,7 +202,7 @@ func _people(state: GameState) -> String:
 		total += c.money
 		var doing := "" if c == state.player else _main.town.activity_of(c.id)
 		var name_text := c.name + (" (enslaved)" if c.status == "enslaved" else "")
-		rows.append([name_text, Money.text(c.money), change, "" if c.rent_owed == 0 else Money.text(c.rent_owed), str(c.loaves), str(int(c.hunger)), doing])
+		rows.append([name_text, Money.text(c.money), change, "" if c.rent_owed == 0 else Money.text(c.rent_owed), str(c.loaves), str(int(c.hunger)) + ("" if c.mouths == 0 else " (home %d)" % int(c.family_hunger)), doing])
 	return "%s\n\n[b]All purses together:[/b] %s\n%s\n%s" % [_table(rows), Money.text(total), _flows(state, state.clock.day_index(), "Today"), _flows(state, state.clock.day_index() - 1, "Yesterday")]
 
 

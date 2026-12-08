@@ -21,10 +21,7 @@ func open_game_menu() -> void:
 		options.append({"label": Content.say("menu.load"), "call": main.load_game})
 	options.append({"label": Content.say("menu.rest"), "call": open_rest_menu})
 	if main.town.player_work.by_hand:
-		options.append({"label": Content.say("menu.give_up"), "call": func() -> void:
-			main.dialogue.close()
-			main.town.player_work.abandon(main.player)
-			main.hud.toast(Content.say("menu.gave_up"), 3.0)})
+		options.append({"label": Content.say("menu.give_up"), "call": main.conversations.work.give_up})
 	if main.dev_tools != null:
 		options.append({"label": Content.say("menu.dev_tools"), "call": func() -> void:
 			main.dialogue.close()

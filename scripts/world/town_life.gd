@@ -24,6 +24,7 @@ extends RefCounted
 ##   escorts.gd        what a great man asks at his reception: the escort, "come tomorrow"
 ##   player_work.gd    the player's work shift, by hand or by itself
 ##   work_events.gd    what happens to the player on the road while carrying crates
+##   dinner_life.gd    the shopping for a great house's dinner, and the guests
 ##
 ## All named people are simulated in full. (A bigger city will need the
 ## rough "level of detail" simulation for people far from the player, 4.2.)
@@ -60,6 +61,7 @@ var asks: Asks
 var escorts: Escorts
 var player_work: PlayerWork
 var work_events: WorkEvents
+var dinners: DinnerLife
 ## The player's figure on the map, as last seen in update().
 var player_node: Person = null
 
@@ -83,6 +85,7 @@ func _init(game_state: GameState, city: CityMap, npc_nodes: Dictionary, people_l
 	escorts = Escorts.new(self)
 	player_work = PlayerWork.new(self)
 	work_events = WorkEvents.new(self)
+	dinners = DinnerLife.new(self)
 
 
 ## Lets go of the parts when this town is thrown away (a new life or a loaded
@@ -105,6 +108,7 @@ func close() -> void:
 	escorts = null
 	player_work = null
 	work_events = null
+	dinners = null
 
 
 ## Runs every frame while the game is not paused.
@@ -112,7 +116,7 @@ func update(delta: float, game_minutes: float) -> void:
 	for id: String in npcs:
 		var p: Person = npcs[id]
 		var hiring := work.hires_for(p.record)
-		var offering := state.player.standing < int(Content.economy["work"]["max_standing"]) and hiring != null and Employment.willing(state, hiring.id) and Employment.can_pay(state, hiring)
+		var offering := state.player.standing < int(Content.economy["work"]["max_standing"]) and hiring != null and Employment.can_take_on(state, hiring)
 		if offering != p.offering_work:
 			p.offering_work = offering
 			p.queue_redraw()
@@ -140,6 +144,7 @@ func update(delta: float, game_minutes: float) -> void:
 	bread.check_deliveries()
 	stalls.check()
 	porters.check()
+	dinners.check()
 	bread.serve()
 	gossip.in_street()
 	_check_patron()

@@ -24,6 +24,8 @@ var goods: Dictionary[String, GoodState] = {}
 ## The businesses that make goods, by id (see systems/production.gd). Bread is
 ## made and held here.
 var businesses: Dictionary[String, BusinessState] = {}
+## Dinners the great houses have coming (systems/dinners.gd).
+var dinners: Array[Dictionary] = []
 ## Laws affecting the market now: [{"law", "days_left", "supply_multiply", "price_multiply"}].
 var measures: Array[Dictionary] = []
 
@@ -64,6 +66,7 @@ static func new_game(player_name: String, station_id: String) -> GameState:
 	s._add_missing_businesses()
 	Patronage.draw_clients(s)
 	Production.new_day(s)
+	Household.new_day(s)
 	return s
 
 
@@ -123,6 +126,7 @@ func to_dict() -> Dictionary:
 			"goods": goods_data,
 			"businesses": business_data,
 			"measures": measures.duplicate(true),
+			"dinners": dinners.duplicate(true),
 			"unrest": unrest,
 			"law_cooldown_days": law_cooldown_days,
 			"flags": flags.keys(),
@@ -164,6 +168,16 @@ static func from_dict(d: Dictionary) -> GameState:
 				"price_multiply": float(m.get("price_multiply", 1.0)),
 				"goods": m.get("goods", ["bread"]),
 			})
+	for entry: Variant in city.get("dinners", []):
+		if typeof(entry) == TYPE_DICTIONARY and s.npcs.has(entry.get("host", "")):
+			var needs := {}
+			var got := {}
+			for good: String in entry.get("needs", {}):
+				needs[good] = int(entry["needs"][good])
+			for good: String in entry.get("got", {}):
+				got[good] = int(entry["got"][good])
+			s.dinners.append({"host": str(entry["host"]), "day": int(entry.get("day", 0)), "guests": entry.get("guests", []),
+				"needs": needs, "got": got, "porters": entry.get("porters", []), "spent": int(entry.get("spent", 0)), "served": bool(entry.get("served", false))})
 	s.unrest = int(city.get("unrest", 0))
 	s.law_cooldown_days = int(city.get("law_cooldown_days", 0))
 	for f: Variant in city.get("flags", []):

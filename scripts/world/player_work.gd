@@ -91,6 +91,15 @@ func stop(p: Person) -> void:
 	p.anchor_here(0.0)
 
 
+## Ends a shift that was passing by itself before its time: the player stays
+## where they have got to.
+func stop_early(p: Person) -> void:
+	active = false
+	p.auto_driven = false
+	p.carrying = false
+	p.anchor_here(0.0)
+
+
 # ---------------------------------------------------------------------------
 # By hand
 # ---------------------------------------------------------------------------
@@ -113,6 +122,7 @@ func start_by_hand(employer: Character, minutes: float, pay: int, on_done: Calla
 	stage = "load"
 	_pending = {}
 	town.work_events.shift_events = 0
+	town.work_events.call_off()
 
 
 func _follow_by_hand(p: Person, delta: float) -> void:
@@ -128,18 +138,24 @@ func _follow_by_hand(p: Person, delta: float) -> void:
 			if at_post:
 				_take_crate(p)
 		"deliver":
+			town.work_events.check_unseen(p)
+			if stage != "deliver":
+				return  # the crate has just changed hands
 			# Running with a crate in his arms may drop it.
 			if delta > 0.0 and running and randf() < float(cfg["drop_chance_per_second"]) * delta:
 				lose_crate(p)
 				Employment.add_trust(town.state, _employer.id, -float(trust["lost_crate_loss"]))
 				town.message.emit(lines["dropped"])
-			elif _pending.get("when", "") == "carrying" and _road_travelled(p) >= float(_pending["at"]):
+			elif _pending.get("when", "") == "carrying" and _road_travelled(p) >= float(_pending["at"]) and town.work_events.quiet_enough(_pending["id"], p.position):
 				var event_id: String = _pending["id"]
 				_pending = {}
 				town.work_events.fire(event_id, p, dest, _employer)
 			elif p.position.distance_to(town.map.door_of(dest)) <= float(cfg["deliver_radius"]):
 				p.carrying = false
 				delivered += 1
+				if town.work_events.is_waiting():
+					town.work_events.call_off()
+					town.message.emit(Content.say("work.follower_gone"))
 				if town.state.clock.minutes - _picked_at > float(cfg["crate_minutes"]):
 					late += 1
 					Employment.add_trust(town.state, _employer.id, -float(trust["late_loss"]))
@@ -191,13 +207,13 @@ func lose_crate(p: Person) -> void:
 	lost += 1
 	dest = ""
 	_pending = {}
+	town.work_events.call_off()
 	stage = "pay" if town.state.clock.minutes >= _ends_at else "load"
 
 
 func _finish(p: Person) -> void:
 	var full := int(Content.economy["work"]["crates_per_shift"])
-	var pay := roundi(float(_pay) * minf(1.0, float(delivered) / float(full)))
-	pay = maxi(0, pay - lost * int(Content.economy["work"]["lost_crate_pay"]))
+	var pay := earned()
 	var lines: Dictionary = Content.dialogue["work"]
 	var note := ""
 	if lost > 0:
@@ -214,9 +230,19 @@ func _finish(p: Person) -> void:
 		done.call(pay, note)
 
 
-## Gives the shift up: no pay, and he does not forget being left in the lurch.
+## The pay for the crates delivered so far, less what the lost ones cost.
+func earned() -> int:
+	var full := int(Content.economy["work"]["crates_per_shift"])
+	var pay := roundi(float(_pay) * minf(1.0, float(delivered) / float(full)))
+	return maxi(0, pay - lost * int(Content.economy["work"]["lost_crate_pay"]))
+
+
+## Ends a shift worked by hand before the pay is collected. Leaving work undone
+## costs trust: he does not forget being left in the lurch. Whoever calls this
+## pays what was earned.
 func abandon(p: Person) -> void:
-	Employment.add_trust(town.state, _employer.id, -float(Content.economy["employer_trust"]["give_up_loss"]))
+	if stage != "pay":
+		Employment.add_trust(town.state, _employer.id, -float(Content.economy["employer_trust"]["give_up_loss"]))
 	_reset_by_hand(p)
 
 
@@ -226,6 +252,7 @@ func _reset_by_hand(p: Person) -> void:
 	stage = ""
 	dest = ""
 	_pending = {}
+	town.work_events.call_off()
 	p.carrying = false
 	_on_done = Callable()
 
@@ -244,6 +271,21 @@ func objective_spot() -> Variant:
 	return _post
 
 
+## Real seconds left to deliver the crate in his arms before it is late (0 = late).
+func seconds_left() -> int:
+	var minutes := float(Content.economy["work"]["crate_minutes"]) - (town.state.clock.minutes - _picked_at)
+	return maxi(0, ceili(minutes * float(Content.settings["day_length_seconds"]) / GameClock.MINUTES_PER_DAY))
+
+
+## While someone waits to be unseen: how many can see the player.
+func _follower_text() -> String:
+	if not town.work_events.is_waiting() or town.player_node == null:
+		return ""
+	var eyes := town.witnesses.witnesses_of(town.player_node.position).size()
+	var watchers := Content.say("hint.one_watcher") if eyes == 1 else Content.say("hint.many_watchers", {"count": eyes})
+	return "\n" + Content.say("work.followed", {"watchers": watchers})
+
+
 ## What to tell the player about the shift (shown in the status panel).
 func objective_text() -> String:
 	if not by_hand:
@@ -251,7 +293,9 @@ func objective_text() -> String:
 	var full := int(Content.economy["work"]["crates_per_shift"])
 	match stage:
 		"deliver":
-			return Content.say("work.task_deliver", {"employer": _employer.name, "place": town.map.label_of(dest), "done": delivered, "full": full})
+			var text := Content.say("work.task_deliver", {"employer": _employer.name, "place": town.map.label_of(dest), "done": delivered, "full": full})
+			var left := seconds_left()
+			return text + "\n" + (Content.say("work.timer", {"seconds": left}) if left > 0 else Content.say("work.timer_late")) + _follower_text() + "\n" + Content.say("work.give_up_hint")
 		"pay":
 			return Content.say("work.task_pay", {"employer": _employer.name})
-	return Content.say("work.task_load", {"employer": _employer.name, "done": delivered, "full": full})
+	return Content.say("work.task_load", {"employer": _employer.name, "done": delivered, "full": full}) + "\n" + Content.say("work.give_up_hint")

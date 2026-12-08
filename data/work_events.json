@@ -1,5 +1,5 @@
 {
-	"_note": "Things that can happen to the player while carrying crates by hand (GAME_DESIGN.md 8.3 part 3). Each crate taken may bring one event (chance_per_crate), at most max_per_shift a shift. when: 'carrying' = on the way to the delivery, 'delivery' = on arriving at the door. needs: 'great_house' = only at a great man's house, with another great house to send word to. weight: how likely among the events that can happen. Each choice has outcomes tried in order; the first whose chance (default 1) comes up is used. An outcome's 'do' lists what happens: money (asses), trust (with the employer), lose_crate, staged (see below), popularity, loaf, message (promise to carry word), rumour (something overheard, put in the text where {extra} is). default: the choice used if the player just closes the box. In texts: {house} is the building, {master} its master, {target} where word is to go, {employer}, {extra}.",
+	"_note": "Things that can happen to the player while carrying crates by hand (GAME_DESIGN.md 8.3 part 3). Each crate taken may bring one event (chance_per_crate), at most max_per_shift a shift. when: 'carrying' = on the way to the delivery, 'delivery' = on arriving at the door. needs: 'great_house' = only at a great man's house, with another great house to send word to. weight: how likely among the events that can happen. Each choice has outcomes tried in order; the first whose chance (default 1) comes up is used. An outcome's 'do' lists what happens: money (asses), trust (with the employer), lose_crate, staged (see below), popularity, loaf, message (promise to carry word), rumour (something overheard, put in the text where {extra} is). default: the choice used if the player just closes the box. max_watchers (events on the road only): it happens only where no more than that many named people can see; if the whole road is busier, it does not happen. A choice with wait_unseen (the line said at once) is carried out only when nobody can see the player; reaching the door first ends the deal. In texts: {house} is the building, {master} its master, {target} where word is to go, {employer}, {extra}.",
 	"_simplified": "The whole table is a game invention to give work something to meet on the way (GAME_DESIGN.md 8.3, VERIFY: whether beggars and thieves worked this way, and whether hired carriers were trusted with errands).",
 	"chance_per_crate": 0.3,
 	"max_per_shift": 2,
@@ -22,15 +22,21 @@
 	"events": {
 		"staged_robbery": {
 			"when": "carrying",
+			"max_watchers": 1,
 			"weight": 3,
 			"title": "A ragged man",
-			"text": "A ragged man steps out of an alley and falls into step beside you. \"Hand me that crate,\" he says quietly, \"and tell them I knocked you down. There are six asses in it for you, and nobody the wiser.\"",
+			"text": "A ragged man steps out of an alley and falls into step beside you. \"Hand me that crate,\" he says quietly, \"and tell them I knocked you down. There are a dozen asses in it for you, and nobody the wiser.\"",
 			"leave": "Walk on   [E]",
-			"default": 1,
+			"default": 2,
 			"choices": [
 				{
 					"label": "Take the coin and hand over the crate",
-					"outcomes": [{"do": [{"money": 6}, {"lose_crate": true}, {"staged": true}], "result": "He presses the coins into your palm, takes the crate and is gone before you can blink. Back at the post you will have to say you were robbed."}]
+					"outcomes": [{"do": [{"money": 12}, {"lose_crate": true}, {"staged": true}], "result": "He presses the coins into your palm, takes the crate and is gone before you can blink. Back at the post you will have to say you were robbed."}]
+				},
+				{
+					"label": "Yes, but let's do this where no one sees us",
+					"wait_unseen": "He glances up and down the street. \"Lead on, then,\" he mutters, and drops back a few paces. Take the crate somewhere nobody can see you, before you reach the door.",
+					"outcomes": [{"do": [{"money": 12}, {"lose_crate": true}, {"staged": true}], "result": "No eyes on you now. He slips up beside you, presses the coins into your palm, takes the crate and is gone. Back at the post you will have to say you were robbed."}]
 				},
 				{
 					"label": "Refuse and walk on",
@@ -44,6 +50,7 @@
 		},
 		"real_robbery": {
 			"when": "carrying",
+			"max_watchers": 1,
 			"weight": 2,
 			"title": "A desperate man",
 			"text": "A gaunt man lunges out of a doorway and grabs the crate. \"Please,\" he hisses, \"my children have not eaten in two days!\"",

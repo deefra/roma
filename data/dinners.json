@@ -1,0 +1,16 @@
+{
+	"_note": "Dinners the great houses give (GAME_DESIGN.md 8.5; research/spending.md). A host is anyone with estate_income (people.json). Each midnight a host who has none coming may decide on a dinner for the next day (chance_per_day), for guests[0] to guests[1] guests, drawn for now from the free townspeople at random (relationships later). per_head: what is bought for each person at table, the host included. The order is known a day ahead, so sellers stock for it. From shop_from_hour to shop_until_hour the household's enslaved servant fetches it, load units at a trip, from the host's purse. A big order also hires porters from among casual workers with no work that day: one for each units_per_porter units beyond the first, up to max_porters, paid porter_pay each. Guests set out at arrive_hour and go home at leave_hour; what was bought is what they eat (hunger_relief when the whole order was had).",
+	"_simplified": "Made for play: how often, how much and what it cost are not known. Dinners for guests are well attested (research/spending.md). VERIFY: three to nine at table (the saying usually credited to Varro), hired porters for such errands, and townspeople of every rank as guests (random only until relationships exist).",
+	"chance_per_day": 0.15,
+	"guests": [3, 9],
+	"per_head": { "bread": 2, "vegetables": 3, "wine": 3, "fish": 2 },
+	"shop_from_hour": 7,
+	"shop_until_hour": 16,
+	"arrive_hour": 17,
+	"leave_hour": 21,
+	"load": 8,
+	"units_per_porter": 24,
+	"max_porters": 2,
+	"porter_pay": 6,
+	"hunger_relief": 60
+}

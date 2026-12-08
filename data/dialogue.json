@@ -67,6 +67,8 @@
 	},
 	"work": {
 		"stand_in": "\"{master} is out on business. I can take you on in his name, if you want a shift unloading crates.\"",
+		"no_work": "\"Nothing to carry today. Try me tomorrow.\"",
+		"done_today": "\"You have done your day. Come back tomorrow.\"",
 		"refused": "\"Not today. I need men I can count on, and you have not been that.\"",
 		"trust_high": "\"Ah, {name}! You have been a steady pair of hands. Shall we get to it?\"",
 		"trust_low": "\"I can use you today, but I'll be keeping an eye on you.\"",

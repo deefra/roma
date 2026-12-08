@@ -42,6 +42,9 @@ func handle(event: InputEvent) -> void:
 		main.dev_screen.toggle()
 		return
 	if main.time_flow.is_skipping():
+		var shift := main.town.player_work
+		if key.keycode == KEY_ESCAPE and shift.active and not shift.by_hand:
+			main.conversations.work.stop_early()
 		return
 	match key.keycode:
 		KEY_E:

@@ -9,6 +9,8 @@ extends RefCounted
 var town: TownLife
 ## How many events there have been in this shift.
 var shift_events := 0
+## A choice agreed to that waits until nobody can see: [event id, choice], or [].
+var _waiting: Array = []
 
 ## What the event being shown is about: the player's figure, the building the
 ## crate goes to, the employer, and (for word to carry) the master and target.
@@ -68,6 +70,30 @@ func other_houses(master: Character) -> Array[String]:
 	return houses
 
 
+## Can this event happen here? Crimes keep away from watching eyes.
+func quiet_enough(id: String, pos: Vector2) -> bool:
+	var ev: Dictionary = Content.work_events["events"][id]
+	return not ev.has("max_watchers") or town.witnesses.witnesses_of(pos).size() <= int(ev["max_watchers"])
+
+
+## Is someone following the player until nobody can see?
+func is_waiting() -> bool:
+	return not _waiting.is_empty()
+
+
+func call_off() -> void:
+	_waiting = []
+
+
+## Every frame with a crate in his arms: if nobody can see now, what was
+## agreed happens.
+func check_unseen(p: Person) -> void:
+	if is_waiting() and town.witnesses.witnesses_of(p.position).is_empty():
+		var agreed := _waiting
+		_waiting = []
+		_carry_out(agreed[0], agreed[1])
+
+
 ## Shows this event to the player, who is at `p`'s position with a crate bound
 ## for `dest`, working for `employer`.
 func fire(id: String, p: Person, dest: String, employer: Character) -> void:
@@ -83,6 +109,15 @@ func fire(id: String, p: Person, dest: String, employer: Character) -> void:
 
 
 func _choose(id: String, index: int) -> void:
+	var choice: Dictionary = Content.work_events["events"][id]["choices"][index]
+	if choice.has("wait_unseen"):
+		_waiting = [id, index]
+		town.work_event.emit("", _fill(choice["wait_unseen"]), [], Content.say("game.go_on"), Callable())
+		return
+	_carry_out(id, index)
+
+
+func _carry_out(id: String, index: int) -> void:
 	var choice: Dictionary = Content.work_events["events"][id]["choices"][index]
 	for outcome: Dictionary in choice["outcomes"]:
 		if randf() >= float(outcome.get("chance", 1.0)):

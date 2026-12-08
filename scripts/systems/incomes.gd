@@ -17,6 +17,7 @@ static func new_day(state: GameState) -> Array[String]:
 		if first_of_month:
 			_receive(state, c, int(entry.get("estate_income", 0)), "income from estates")
 		_receive(state, c, int(entry.get("daily_income", 0)), "trade beyond the district")
+		_receive(state, c, int(entry.get("household_income", 0)), "earned by others at home")
 	return collect_rent(state)
 
 
@@ -39,7 +40,8 @@ static func landlord_of(state: GameState, tenant: Character) -> Character:
 
 
 ## A day's rent from every tenant, with whatever they owe already. They keep
-## enough to eat on first (economy.json, rent, keep_for_food).
+## enough to eat on first: keep_for_food (economy.json, rent) for each person at
+## home.
 static func collect_rent(state: GameState) -> Array[String]:
 	var cfg: Dictionary = Content.economy["rent"]
 	var told: Array[String] = []
@@ -50,7 +52,7 @@ static func collect_rent(state: GameState) -> Array[String]:
 		if landlord == null:
 			continue
 		var due := int(cfg["per_day"]) + tenant.rent_owed
-		var pay := clampi(tenant.money - int(cfg["keep_for_food"]), 0, due)
+		var pay := clampi(tenant.money - int(cfg["keep_for_food"]) * (1 + tenant.mouths), 0, due)
 		tenant.money -= pay
 		landlord.money += pay
 		Journal.money(state, tenant, landlord, pay, "rent")
@@ -60,4 +62,6 @@ static func collect_rent(state: GameState) -> Array[String]:
 			Journal.event(state, "%s cannot pay all the rent" % tenant.name, tenant)
 		if tenant == state.player and tenant.rent_owed > 0:
 			told.append(Content.say("rent.owed", {"who": landlord.name, "owed": Money.text(tenant.rent_owed)}))
+		elif tenant == state.player and pay > 0:
+			told.append(Content.say("rent.paid", {"who": landlord.name, "amount": Money.text(pay)}))
 	return told

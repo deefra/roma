@@ -146,4 +146,7 @@ func _square_of(pos: Vector2, size: float) -> Vector2i:
 func _can_chat(p: Person) -> bool:
 	if p.inside != "" or p.chatting_with != null or town.bread.queue.has(p):
 		return false
+	# Someone on another's heels does not stop to talk.
+	if p.following() != null:
+		return false
 	return town.routines.allows_chat(town.activity(p.record.id))

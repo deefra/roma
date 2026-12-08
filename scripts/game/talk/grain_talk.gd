@@ -13,7 +13,7 @@ func contribute(npc: Person, _options: Array) -> String:
 			text += Content.say("grain.today", {"price": Money.text(b.goods[good].price), "store": int(Shipments.stored(b, good))})
 			if Shipments.stored(b, good) < 1.0:
 				text += "\n\n" + Content.say("grain.none")
-			elif Shipments.is_thin(b, good):
+			elif Shipments.is_thin(state, b, good):
 				text += "\n\n" + Content.say("grain.thin")
 			var days := Shipments.days_to_boat(state, b, good)
 			if Shipments.afloat(b, good) > 0.0:

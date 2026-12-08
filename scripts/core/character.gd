@@ -35,6 +35,17 @@ var popularity := 50
 var hunger := 0.0
 ## Loaves of bread carried, eaten when hungry.
 var loaves := 0
+## Other food at home (good id -> units), eaten when hungry (systems/household.gd).
+var larder: Dictionary = {}
+## How much of each stall good this household is missing (good id -> units), and
+## what it may still spend on them today.
+var wants: Dictionary = {}
+var budget := 0
+## SIMPLIFIED (GAME_DESIGN.md 8.5): unseen family at home who eat from this
+## person's bread, until real families exist. How many (people.json), and how
+## hungry they are on average (0 to 100, like hunger).
+var mouths := 0
+var family_hunger := 0.0
 
 ## Daily life (NPCs): the building they live in, their job, where they work,
 ## which routine they follow (schedules.json) and how they get bread
@@ -55,6 +66,8 @@ var memories: Array[Dictionary] = []
 var patron := ""
 ## The day the player last greeted their patron (salutatio). -1 = never.
 var last_salutatio_day := -1
+## The day the player last started a shift of work. -1 = never.
+var last_shift_day := -1
 ## How well each great man knows this person (the player's, in practice), by his id:
 ## {"know": number, "last_day": last day it rose, "attended_day": last day the person attended his reception}.
 ## See systems/patronage.gd and society.json, acquaintance.
@@ -120,8 +133,10 @@ static func from_content(entry: Dictionary) -> Character:
 	c.schedule = entry["schedule"]
 	c.shops = entry.get("shops", "self")
 	c.habit = entry.get("habit", "steady")
-	c.loaves = 1
+	c.mouths = int(entry.get("mouths", 0))
+	c.loaves = 1 + c.mouths
 	c.hunger = randf_range(5.0, 35.0)
+	c.family_hunger = c.hunger
 	return c
 
 
@@ -143,9 +158,9 @@ static func extra(extra_name: String, extra_role: String, extra_standing: int, e
 ## are written out by hand below.
 const SAVED_FIELDS: Array[String] = [
 	"id", "name", "role", "station", "order", "census_class", "sex", "status", "owner",
-	"standing", "money", "popularity", "hunger", "loaves",
+	"standing", "money", "popularity", "hunger", "loaves", "family_hunger", "budget",
 	"home", "job", "workplace", "schedule", "shops", "habit",
-	"patron", "last_salutatio_day", "tunic", "stripe",
+	"patron", "last_salutatio_day", "last_shift_day", "tunic", "stripe",
 ]
 
 
@@ -162,6 +177,8 @@ func to_dict() -> Dictionary:
 	d["debts"] = debts.duplicate(true)
 	d["rent_owed"] = rent_owed
 	d["work_record"] = work_record.duplicate(true)
+	d["larder"] = larder.duplicate()
+	d["wants"] = wants.duplicate()
 	return d
 
 
@@ -208,7 +225,17 @@ static func from_dict(d: Dictionary) -> Character:
 		for employer: String in record:
 			if typeof(record[employer]) == TYPE_DICTIONARY:
 				c.work_record[employer] = {"staged": int(record[employer].get("staged", 0))}
+	var food: Variant = d.get("larder", {})
+	if typeof(food) == TYPE_DICTIONARY:
+		for good: String in food:
+			if int(food[good]) > 0 and Content.goods.get(good, {}).get("market", {}).has("hunger_relief"):
+				c.larder[good] = int(food[good])
+	var wanted: Variant = d.get("wants", {})
+	if typeof(wanted) == TYPE_DICTIONARY:
+		for good: String in wanted:
+			c.wants[good] = float(wanted[good])
 	c.rent_owed = int(d.get("rent_owed", 0))
+	c.mouths = int(Content.find_person(c.id).get("mouths", 0))
 	return c
 
 

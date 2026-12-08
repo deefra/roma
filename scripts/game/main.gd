@@ -87,6 +87,7 @@ func _ready() -> void:
 	camera_rig.set_zoom(float(Content.settings["zoom"]["default"]))
 	get_viewport().size_changed.connect(func() -> void: camera_rig.set_zoom(camera.zoom.x))
 
+	dialogue.closed.connect(conversations.bread.finish_purchase)
 	city_map.build(Content.map)
 	var size := city_map.world_size
 	camera.limit_left = 0
@@ -143,11 +144,28 @@ func _enter_world(new_state: GameState, positions: Dictionary) -> void:
 	town.work_event.connect(func(title: String, text: String, options: Array, leave_label: String, on_leave: Callable) -> void:
 		dialogue.open(title if title != "" else Content.say("game.road_title"), text, options, leave_label, on_leave))
 
+	_set_dialogue_names()
 	creator.visible = false
 	get_viewport().gui_release_focus()
 	camera.position = player.position
 	camera.position_smoothing_enabled = true
 	camera.reset_smoothing()
+
+
+## Tells the dialogue box who and where can be named, so it can colour them.
+## "Titus the Baker" is also "Titus"; "Domus of the Fabii" is as on the map.
+func _set_dialogue_names() -> void:
+	var people: Array = [state.player.name]
+	for c: Character in state.npcs.values():
+		var full := c.name.get_slice(" (", 0).trim_prefix("Senator ")
+		people.append(full)
+		if full.contains(" the "):
+			people.append(full.get_slice(" the ", 0))
+	var places: Array = Content.map.get("place_names", []).duplicate()
+	for b: Dictionary in Content.map["buildings"]:
+		places.append(b["label"])
+		places.append(String(b["label"]).get_slice(" (", 0))
+	dialogue.set_names(people, places)
 
 
 ## Removes everyone from the map and forgets the town (a new life, or a loaded game).
@@ -219,6 +237,7 @@ func _process(delta: float) -> void:
 		time_flow.check_collapse()
 		prompt.update()
 	camera.position = player.position
+	hud.show_prompt(not dialogue.is_open)
 	_update_work_marker()
 	# The status block is long to build and changes slowly: refresh it a few times a second.
 	_status_age += delta

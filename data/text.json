@@ -3,7 +3,7 @@
 
 	"game": {
 		"welcome": "Welcome to Rome, {name}. Find work, find patrons, find power.",
-		"save_blocked": "Finish the shift before saving, or give it up from the menu.",
+		"save_blocked": "Finish the shift before saving, or stop work from the menu.",
 		"saved": "Game saved.",
 		"save_failed": "Could not save the game: {error}",
 		"load_failed": "Could not load the game: {error}.",
@@ -19,8 +19,7 @@
 		"save": "Save game",
 		"load": "Load saved game",
 		"rest": "Rest or sleep   [R]",
-		"give_up": "Give up the shift (no pay)",
-		"gave_up": "You give up the shift.",
+		"give_up": "Stop work early (paid for what you have done; trust suffers)",
 		"dev_tools": "Dev tools   [`]",
 		"new_life": "Start a new life",
 		"confirm_title": "Start a new life?",
@@ -29,7 +28,7 @@
 		"confirm_no": "No, go back   [Esc]",
 		"rest_title": "Rest",
 		"rest_text": "Time passes quickly while you rest. People go about their day, and you still get hungry.",
-		"rest_blocked": "You are on shift. Finish it, or give it up from the menu.",
+		"rest_blocked": "You are on shift. Finish it, or stop work from the menu.",
 		"wait_hour": "Wait one hour",
 		"wait_midday": "Wait until midday (hour 12)",
 		"sleep": "Sleep until dawn (hour 6)",
@@ -96,7 +95,8 @@
 		"sold_out": "\"Sold out, I said.\"",
 		"no_coin": "\"No coin, no bread,\" comes the answer, with a shrug.",
 		"bought_carry": "You buy a warm loaf and tuck it into your tunic. ({count} carried)",
-		"bought_eat": "You buy a warm loaf and eat it on the spot.",
+		"bought_eat": "You buy a warm loaf to eat when you step away.",
+		"ate": "You eat your warm loaf.",
 		"next_called": "\"Next!\" You took too long, and the next customer is served."
 	},
 
@@ -178,18 +178,28 @@
 		"bought": "You pay {price} and take a lot of {count} {units} of {good}. Sell them to the stall keepers for more than you paid."
 	},
 
+	"dinner": {
+		"today": "Word goes round that {host} is giving a dinner this evening."
+	},
+
 	"rent": {
+		"paid": "You pay {amount} rent to {who}.",
 		"owed": "You could not pay all your rent. You owe {who} {owed}.",
 		"status": "Rent owed to {who}: {owed}"
 	},
 
 	"work": {
 		"no_coin": "\n\n\"I would take you on, but I have not the coin to pay you today.\"",
-		"always_hiring": "\n\nThey are always looking for strong backs to unload crates.",
+		"always_hiring": "\n\nThey take on strong backs to unload crates.",
 		"too_grand": "\n\n\"Surely a person of your standing isn't looking for stall work?\"",
 		"by_hand": "Work a shift: carry the crates yourself ({low} to {high})",
 		"by_itself": "Work a shift: let the hours pass ({low} to {high})",
-		"hauling": "Hauling crates",
+		"hauling": "Hauling crates (Esc to stop early)",
+		"give_up_hint": "To stop early: Esc menu, or talk at the post",
+		"stopped_paid": "You stop early. {who} pays you {pay} for what you did, and is not pleased.",
+		"stopped_unpaid": "You stop early with nothing to be paid for. {who} is not pleased.",
+		"followed": "A man follows you, waiting until nobody can see ({watchers}).",
+		"follower_gone": "You are at the door. The man who was following you melts away.",
 		"hauled": "You haul crates for a few hours. {who} pays you {pay}.",
 		"paid_via": "{agent}, for {employer},",
 		"carried_one": "You have carried 1 crate today. {who} pays you {pay}.{note}",
@@ -199,6 +209,8 @@
 		"last_crate": "That is the last one. Back to {employer} for your pay.",
 		"delivered": "Delivered. {left} more to go: back to the post.",
 		"crate_for": "A crate for the {place}.",
+		"timer": "Time left: {seconds} s (running may drop the crate)",
+		"timer_late": "You are late with this crate.",
 		"task_deliver": "On shift for {employer}: take the crate to the {place} ({done} of {full} done; running may drop it)",
 		"task_pay": "Shift done: go back to {employer} for your pay",
 		"task_load": "On shift for {employer}: pick up a crate at the post ({done} of {full} done)"

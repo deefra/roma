@@ -2,6 +2,6 @@
 	"_note": "Businesses that make goods (GAME_DESIGN.md 8.5, systems/production.gd). Each: id, name, keeper (a person in people.json who runs it; their money buys the ingredients), makes (goods with a recipe in goods.json), tools (equipment it has, which recipes may require and do not use up), and holds_back (true: what is made waits indoors and is carried out later, as the baker's deliveries are).",
 	"businesses": [
 		{ "id": "bakery", "name": "the bakery", "keeper": "titus_baker", "makes": ["bread"], "tools": ["mill", "oven"], "holds_back": true, "building": "bakery", "restock_hour": 15, "delivered_by_hour": 21 },
-		{ "id": "grain_store", "name": "the grain store", "keeper": "numerius_grain", "deals": ["grain"], "starts_with": { "grain": 60 }, "building": "granary", "quay": "grain_quay" }
+		{ "id": "grain_store", "name": "the grain store", "keeper": "numerius_grain", "deals": ["grain"], "starts_with": { "grain": 175 }, "building": "granary", "quay": "grain_quay" }
 	]
 }

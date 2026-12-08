@@ -32,6 +32,8 @@ var map: Dictionary = {}
 var economy: Dictionary = {}
 ## What can happen while the player carries crates by hand (work_events.json).
 var work_events: Dictionary = {}
+## The great houses' dinners (dinners.json).
+var dinners: Dictionary = {}
 var laws: Dictionary = {}
 var dialogue: Dictionary = {}
 ## Witnesses, opinions, gossip and patronage (society.json).
@@ -72,6 +74,7 @@ func load_all() -> void:
 	crowds = _load_file("crowds.json")
 	economy = _load_file("economy.json")
 	work_events = _load_file("work_events.json")
+	dinners = _load_file("dinners.json")
 	laws = _load_file("laws.json")
 	dialogue = _load_file("dialogue.json")
 	text = _load_file("text.json")
@@ -101,6 +104,7 @@ func load_all() -> void:
 		_build_indexes()
 		_validate_all()
 		_validate_work_events()
+		_validate_dinners()
 
 	for e in errors:
 		push_error("[Content] " + e)
@@ -308,7 +312,7 @@ func _validate_stations() -> void:
 func _validate_map() -> void:
 	if _check("map.json", map, {
 			"world_size": "pair", "ground": "dict", "road_color": "color",
-			"roads": "array", "plaza": "dict", "places": "array", "stalls?": "array", "buildings": "array", "roles": "dict", "water?": "array", "quays?": "array"}):
+			"roads": "array", "plaza": "dict", "places": "array", "stalls?": "array", "buildings": "array", "roles": "dict", "water?": "array", "quays?": "array", "place_names?": "array"}):
 		if map.has("water"):
 			_check_list("map.json", "water", map["water"], {"rect": "rect", "color": "color", "label": "string"})
 		_check("map.json, ground", map["ground"], {"tile": "int", "color_a": "color", "color_b": "color"})
@@ -335,7 +339,7 @@ func _validate_jobs_and_schedules() -> void:
 		if not job_id.begins_with("_"):
 			var jw := "jobs.json, job \"%s\"" % job_id
 			if not _check(jw, jobs[job_id], {
-					"name": "string", "wage": "money", "hire_chance?": "number", "style?": "string", "indoor_share?": "number",
+					"name": "string", "wage": "money", "hire_chance?": "number", "lean_hire_chance?": "number", "style?": "string", "indoor_share?": "number",
 					"store?": "string", "carry_to?": "array", "work_wander?": "number"}):
 				continue
 			var job: Dictionary = jobs[job_id]
@@ -381,7 +385,7 @@ func _validate_people() -> void:
 		"attendants?": "bool", "order?": "string", "census_class?": "string", "money?": "money",
 		"status?": "string", "owner?": "string", "home": "string", "job?": "string",
 		"workplace?": "string", "schedule": "string", "shops?": "string", "habit?": "string",
-		"sex": "string", "patron?": "string", "stand_in?": "string", "estate_income?": "money", "daily_income?": "money", "employer?": "string"})
+		"sex": "string", "patron?": "string", "stand_in?": "string", "estate_income?": "money", "daily_income?": "money", "employer?": "string", "mouths?": "int", "household_income?": "money", "thrift?": "string"})
 	for i in people.size():
 		var p: Dictionary = people[i]
 		var where := "people.json, entry %d (%s)" % [i + 1, p.get("id", "?")]
@@ -411,6 +415,8 @@ func _validate_people() -> void:
 			_fail(where, "habit \"%s\" is not listed in society.json, routine, habits" % p["habit"])
 		if not ["self", "household", "none"].has(p.get("shops", "self")):
 			_fail(where, "shops should be \"self\", \"household\" or \"none\"")
+		if not ["cautious", "usual", "carefree"].has(p.get("thrift", "usual")):
+			_fail(where, "thrift should be \"cautious\", \"usual\" or \"carefree\"")
 		if not ["male", "female"].has(p.get("sex")):
 			_fail(where, "sex should be \"male\" or \"female\"")
 		if p.get("patron", "") != "":
@@ -432,7 +438,9 @@ func _validate_goods() -> void:
 		if id.begins_with("_"):
 			continue
 		var where := "goods.json, \"%s\"" % id
-		if _check(where, goods[id], {"name": "string", "unit": "string", "unit_plural": "string", "normal_price": "money", "sold_at?": "string", "market?": "dict", "lot?": "dict", "recipe?": "dict", "demand?": "dict", "perishes?": "bool", "source?": "string", "shipments?": "dict", "store?": "dict"}):
+		if _check(where, goods[id], {"name": "string", "unit": "string", "unit_plural": "string", "normal_price": "money", "sold_at?": "string", "market?": "dict", "lot?": "dict", "recipe?": "dict", "demand?": "dict", "perishes?": "bool", "source?": "string", "shipments?": "dict", "store?": "dict", "tier?": "string"}):
+			if not ["essential", "comfort", "luxury"].has(goods[id].get("tier", "comfort")):
+				_fail(where, "tier should be \"essential\", \"comfort\" or \"luxury\"")
 			if int(goods[id]["normal_price"]) < 1:
 				_fail(where, "normal_price must be at least 0.25")
 			var kinds := ["market", "recipe", "source"].filter(func(k: String) -> bool: return goods[id].has(k))
@@ -447,12 +455,12 @@ func _validate_goods() -> void:
 				if not goods[id].has("shipments") or not goods[id].has("store"):
 					_fail(where, "a good that comes by river needs \"shipments\" and \"store\" blocks")
 				else:
-					_check(where + ", shipments", goods[id]["shipments"], {"cargo": "int", "cargo_variation": "number", "every_days": "int", "lean_every_days": "int", "lean_months": "array", "arrives_hour": "int", "unloaded_by_hour": "int", "porter_load": "number", "cost_share": "number"})
-					_check(where + ", store", goods[id]["store"], {"comfortable": "number", "max_price": "money", "capacity": "number"})
+					_check(where + ", shipments", goods[id]["shipments"], {"cargo_variation": "number", "lean_share": "number", "stock_up_months": "array", "winter_days": "number", "every_days": "int", "lean_every_days": "int", "lean_months": "array", "arrives_hour": "int", "unloaded_by_hour": "int", "porter_load": "number", "cost_share": "number"})
+					_check(where + ", store", goods[id]["store"], {"comfortable_days": "number", "max_price": "money", "capacity": "number"})
 			if goods[id].has("market"):
 				_check(where + ", market", goods[id]["market"], {
 					"per_person_per_day": "number", "supply_ratio": "number", "supply_variation": "number",
-					"min_price": "money", "max_price": "money", "hunger_relief?": "number", "cost_share": "number", "stall_price": "money", "passers_per_day?": "number"})
+					"min_price": "money", "max_price": "money", "hunger_relief?": "number", "each_mouth?": "bool", "cost_share": "number", "stall_price": "money", "passers_per_day?": "number"})
 			if goods[id].has("lot"):
 				if not goods[id].has("market"):
 					_fail(where, "a good sold in lots needs a \"market\" block")
@@ -545,7 +553,8 @@ func _validate_crowds() -> void:
 func _validate_economy() -> void:
 	if _check("economy.json", economy, {
 			"bread": "dict", "work": "dict", "survival": "dict", "rent": "dict",
-			"charity": "dict", "unrest": "dict", "employer_trust": "dict", "market": "dict", "loans": "dict"}):
+			"charity": "dict", "unrest": "dict", "employer_trust": "dict", "market": "dict", "loans": "dict", "budget": "dict", "ordering": "dict"}):
+		_check("economy.json, ordering", economy["ordering"], {"learn_rate": "number", "sold_out_raise": "number", "dealer_rate": "number"})
 		_check("economy.json, rent", economy["rent"], {"per_day": "money", "keep_for_food": "money"})
 		for b: Variant in map.get("buildings", []):
 			if typeof(b) == TYPE_DICTIONARY and b.has("landlord") and find_person(str(b["landlord"])).is_empty():
@@ -555,7 +564,9 @@ func _validate_economy() -> void:
 				_fail("stations.json, \"%s\"" % s.get("id", "?"), "home \"%s\" is not a building in map.json" % s["home"])
 		if _check("economy.json, loans", economy["loans"], {"lend": "array", "borrow_amounts": "money_list", "borrow_fee_share": "number", "borrow_days": "int", "security_share": "number", "grace_days": "int"}):
 			_check_list("economy.json, loans", "lend", economy["loans"]["lend"], {"amount": "money", "repay": "money", "days": "int"})
-		_check("economy.json, market", economy["market"], {"settle_hours": "array", "keep_for_bread": "money", "till_deposit": "money", "stall_radius": "number", "shelf_days": "number", "credit_markup": "number", "credit_days": "int", "keeper_wage": "money"})
+		_check("economy.json, market", economy["market"], {"settle_hours": "array", "till_deposit": "money", "stall_radius": "number", "shelf_days": "number", "credit_markup": "number", "credit_days": "int", "keeper_wage": "money"})
+		if _check("economy.json, budget", economy.get("budget", {}), {"cushion_days": "dict", "spend_share": "number", "want_days": "number", "eat_fresh_at": "number"}):
+			_check("economy.json, budget, cushion_days", economy["budget"]["cushion_days"], {"cautious": "number", "usual": "number", "carefree": "number"})
 		_check("economy.json, bread", economy["bread"], {
 			"expensive_at": "money", "hunger_relief": "number", "eat_when_hunger": "number", "loaves_to_keep": "int", "serve_minutes": "number", "errand_retry_minutes": "number", "front_wait_minutes": "number", "counter": "string", "deliveries": "array"})
 		var bread_cfg: Dictionary = economy["bread"]
@@ -576,7 +587,7 @@ func _validate_economy() -> void:
 					last_hour = h
 			if bread_cfg["deliveries"].is_empty():
 				_fail("economy.json, bread", "deliveries needs at least one delivery")
-		_check("economy.json, work", economy["work"], {"pay": "money_pair", "hours": "number", "hunger_cost": "number", "max_standing": "int", "job": "string", "auto_speed": "number", "wind_down_minutes": "number", "crates_per_shift": "int", "deliver_radius": "number", "post_radius": "number", "crate_minutes": "number", "drop_chance_per_second": "number", "lost_crate_pay": "money"})
+		_check("economy.json, work", economy["work"], {"pay": "money_pair", "hours": "number", "hunger_cost": "number", "max_standing": "int", "job": "string", "auto_speed": "number", "wind_down_minutes": "number", "crates_per_shift": "int", "deliver_radius": "number", "post_radius": "number", "crate_minutes": "number", "drop_chance_per_second": "number", "lost_crate_pay": "money", "offer_chance": "number", "lean_offer_chance": "number", "lean_months": "array"})
 		_check("economy.json, employer_trust", economy["employer_trust"], {"start": "number", "max": "number", "recover_per_day": "number", "reliable_gain": "number", "lost_crate_loss": "number", "late_loss": "number", "give_up_loss": "number", "always_hire_at": "number", "refuse_below": "number", "min_chance": "number", "high_at": "number", "low_at": "number"})
 		_check("economy.json, survival", economy["survival"], {
 			"start_hunger": "number", "days_from_full_to_starving": "number", "collapse_money_lost": "money",
@@ -658,7 +669,7 @@ func _validate_dialogue() -> void:
 	if _check("dialogue.json", dialogue, {
 			"role_groups": "dict", "default_group": "string", "greetings": "dict",
 			"attendant_turns_away": "string", "beggar": "dict", "protest": "dict", "law_talk": "dict", "rumors": "dict", "bread_line": "dict", "patronage": "dict", "theft": "dict", "work": "dict", "asks": "dict", "patron_asks": "dict"}):
-		_check("dialogue.json, work", dialogue["work"], {"stand_in": "string", "refused": "string", "trust_high": "string", "trust_low": "string", "dropped": "string", "late": "string", "note_lost": "string", "note_late": "string", "note_reliable": "string"})
+		_check("dialogue.json, work", dialogue["work"], {"stand_in": "string", "no_work": "string", "done_today": "string", "refused": "string", "trust_high": "string", "trust_low": "string", "dropped": "string", "late": "string", "note_lost": "string", "note_late": "string", "note_reliable": "string"})
 		var tiers := {"2": "string", "1": "string", "0": "string", "-1": "string", "-2": "string"}
 		for group: String in dialogue["greetings"]:
 			if not group.begins_with("_"):
@@ -711,14 +722,14 @@ func _validate_work_events() -> void:
 	for id: String in work_events["events"]:
 		var where := file + ", event \"%s\"" % id
 		var ev: Dictionary = work_events["events"][id]
-		if not _check(where, ev, {"when": "string", "needs?": "string", "weight": "number", "title": "string", "text": "string", "leave": "string", "default": "int", "choices": "array"}):
+		if not _check(where, ev, {"when": "string", "needs?": "string", "weight": "number", "title": "string", "text": "string", "leave": "string", "default": "int", "choices": "array", "max_watchers?": "int"}):
 			continue
 		if not ["carrying", "delivery"].has(ev["when"]):
 			_fail(where, "when must be \"carrying\" or \"delivery\"")
 		if int(ev["default"]) < 0 or int(ev["default"]) >= ev["choices"].size():
 			_fail(where, "default must be the number of one of the choices")
 		for choice: Variant in ev["choices"]:
-			if not _check(where + ", a choice", choice, {"label": "string", "outcomes": "array"}):
+			if not _check(where + ", a choice", choice, {"label": "string", "outcomes": "array", "wait_unseen?": "string"}):
 				continue
 			for outcome: Variant in choice["outcomes"]:
 				if not _check(where + ", an outcome", outcome, {"chance?": "number", "do": "array", "result": "string"}):
@@ -728,6 +739,14 @@ func _validate_work_events() -> void:
 						_fail(where, "each effect must be one of: " + ", ".join(effects))
 					elif effect.has("money"):
 						_check(where + ", money effect", effect, {"money": "money"})
+
+
+func _validate_dinners() -> void:
+	if not _check("dinners.json", dinners, {"chance_per_day": "number", "guests": "pair", "per_head": "dict", "shop_from_hour": "int", "shop_until_hour": "int", "arrive_hour": "int", "leave_hour": "int", "load": "int", "units_per_porter": "int", "max_porters": "int", "porter_pay": "money", "hunger_relief": "number"}):
+		return
+	for good: String in dinners["per_head"]:
+		if good != "bread" and not goods.get(good, {}).has("market"):
+			_fail("dinners.json, per_head", "\"%s\" is not bread or a good sold at a stall" % good)
 
 
 ## Checks every entry of a list. Returns the ids found, and reports duplicates.

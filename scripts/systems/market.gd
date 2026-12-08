@@ -16,11 +16,10 @@ static func traded() -> Array[String]:
 	return ids
 
 
-## How many units would be bought in a day: by everyone named, the player, and
-## those passing through.
+## How many units the keeper expects to be asked for today: the usual sales
+## (orders.gd), and any dinner ordered.
 static func expected_demand(state: GameState, good: String) -> float:
-	var cfg: Dictionary = Content.goods[good]["market"]
-	return (state.npcs.size() + 1) * float(cfg["per_person_per_day"]) + float(cfg.get("passers_per_day", 0))
+	return Orders.usual(state, good, state.goods[good]) + Dinners.ordered(state, good, state.clock.day_index())
 
 
 ## Runs at midnight: the day's goods are brought to the stalls and priced.
@@ -109,15 +108,6 @@ static func keeper_record(state: GameState, good: String) -> Character:
 	return null
 
 
-## Whether this person buys one unit in this round of buying (several rounds a
-## day, economy.json, market). The same answer for the same person and round on
-## the same day, and it does not use the game's general random numbers.
-static func wants_one(state: GameState, good: String, c: Character, round_index: int) -> bool:
-	var rounds := float((Content.economy["market"]["settle_hours"] as Array).size())
-	var chance := float(Content.goods[good]["market"]["per_person_per_day"]) / rounds
-	return DailyRng.make("market_buy:%s:%d" % [good, round_index], c.id, state.clock.day_index()).randf() < chance
-
-
 ## One unit sold: the buyer pays the keeper and the stock goes down. False if
 ## there is none left or the buyer cannot pay.
 static func sell_one(state: GameState, good: String, buyer: Character) -> bool:
@@ -125,6 +115,7 @@ static func sell_one(state: GameState, good: String, buyer: Character) -> bool:
 	if g.stock < 1 or buyer.money < g.price:
 		return false
 	g.stock -= 1
+	Orders.sold(g, buyer.id)
 	if Ownership.owns(state, good):
 		# The player's own stall: what is paid goes into the till (the player buying from it pays themselves).
 		if buyer != state.player:
@@ -161,6 +152,7 @@ static func sell_to_passer(state: GameState, good: String) -> bool:
 	if g.stock < 1:
 		return false
 	g.stock -= 1
+	Orders.sold(g, "")
 	var what := "a passer-by buys a %s of %s" % [Content.goods[good]["unit"], Content.goods[good]["name"]]
 	if Ownership.owns(state, good):
 		state.player.owned_stalls[good] = Ownership.till(state, good) + g.price

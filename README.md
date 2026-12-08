@@ -48,7 +48,7 @@ The order may change as the game is playtested.
 ## Features
 
 ### A living district
-- **19 named people** with homes, jobs, money, hunger and daily routines that vary from day to day.
+- **21 named people** with homes, jobs, money, hunger and daily routines that vary from day to day.
 - A Forum, Senate House, great houses, tenements, bakery, market and river port.
 - People react to your standing: awe, respect, equality, scorn, or not seeing you at all.
 - Hunger brings beggars, unrest and protests.
@@ -70,8 +70,13 @@ The order may change as the game is playtested.
 
 ### Economy
 - **Bread needs grain.** Boats bring it up the Tiber, fewer in winter. No grain, no bread.
+- **Households budget:** bread and rent come first, then something put by. Only what is left goes on fish, vegetables, wine, cloth and household wares, so the poor rarely get past the basics.
+- **Sellers learn their trade:** the baker and the stall keepers order by what sold and who left empty-handed.
+- **The grain dealer plans ahead,** laying in stock before winter. Bread is dearer when the store runs low.
+- **Great men give dinners:** their servants and hired porters buy the food, and the guests walk over in the evening.
 - Prices follow supply and demand, and stall keepers can only stock what they can afford.
 - **Money comes from somewhere:** wages from real purses, rent to your landlord, estate income for the great.
+- Day work is not there every day.
 - Save up to buy goods wholesale, sell them on, offer credit, own a stall, lend and borrow.
 
 ---

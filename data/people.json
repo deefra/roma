@@ -2,13 +2,14 @@
 	"_note": "The named people of the district (vertical slice, GAME_DESIGN.md 8.1). All are fictional (2.2). Each has a home and a daily schedule (schedules.json); most have a job (jobs.json). 'position' is optional: people start at their home door. 'order' and 'census_class' are left empty where not decided.",
 	"_naming": "Naming rules (GAME_DESIGN.md 2.2): real family names may be used for fictional people, but not famous family + surname pairs (no 'Cornelius Scipio'). Women take the feminine form of their father's family name (Fabia, Livia, Fulvia).",
 	"_verify": "Check that 'Gaius Vettius Rufus' is not a known historical person. Tertius (a free stall keeper) is a common Latin name; check it suits a poor free man of the period. Slave names: Syrus, Eros and Phoebe are Greek or ethnic names of the kind often given to enslaved people; check they suit the period.",
-	"_fields": "sex: 'male' or 'female'. patron (optional): a great man this person is a client of; if left out, clients are drawn at random for each new game (society.json, morning_calls). stand_in (optional): who minds this person's business while they are away (the morning call, buying bread, not yet at work); they then walk to the owner's post, offer the same work in his name, and go back to their own work when he returns; they never go calling on a morning when this person does. status: 'free' or 'enslaved'. owner: who owns an enslaved person. shops: 'self' (buys their own bread), 'household' (buys bread for everyone at home who doesn't shop, plus people they own), 'none' (fed by their household). money is in asses. All money figures are SIMPLIFIED placeholders. estate_income (optional): asses received on the first of each month from estates outside the city; the sizes (about 40,000 to 100,000 HS a year) follow the order of magnitude in Cicero, Paradoxa 49 (research/incomes.md). daily_income (optional): asses a day from trade beyond the district. employer (optional): whose purse pays this person's wage.",
+	"_households": "SIMPLIFIED, made to run the economy more truthfully until real families exist (GAME_DESIGN.md 8.5): mouths is how many unseen family members eat from this person's bread, and household_income what others at home earn in a day, in asses, from outside the district. The numbers are not history (research/household.md). The enslaved have none: they are fed by their owner's household. The player has none.",
+	"_fields": "sex: 'male' or 'female'. patron (optional): a great man this person is a client of; if left out, clients are drawn at random for each new game (society.json, morning_calls). stand_in (optional): who minds this person's business while they are away (the morning call, buying bread, not yet at work); they then walk to the owner's post, offer the same work in his name, and go back to their own work when he returns; they never go calling on a morning when this person does. status: 'free' or 'enslaved'. owner: who owns an enslaved person. shops: 'self' (buys their own bread), 'household' (buys bread for everyone at home who doesn't shop, plus people they own), 'none' (fed by their household). money is in asses. All money figures are SIMPLIFIED placeholders. estate_income (optional): asses received on the first of each month from estates outside the city; the sizes (about 40,000 to 100,000 HS a year) follow the order of magnitude in Cicero, Paradoxa 49 (research/incomes.md). thrift (optional): cautious, usual or carefree: how much they put by before buying comforts (economy.json, budget). daily_income (optional): asses a day from trade beyond the district. employer (optional): whose purse pays this person's wage.",
 	"people": [
 		{
-			"id": "titus_baker", "name": "Titus the Baker", "sex": "male", "role": "baker",
+			"id": "titus_baker", "thrift": "cautious", "name": "Titus the Baker", "sex": "male", "role": "baker",
 			"order": "plebeian", "census_class": "ordinary",
 			"standing": 32, "money": 100, "tunic": "#e8dcc0",
-			"home": "insula_2", "job": "baker", "workplace": "bakery", "schedule": "baker", "habit": "steady", "shops": "household"
+			"mouths": 2, "household_income": 2, "home": "insula_2", "job": "baker", "workplace": "bakery", "schedule": "baker", "habit": "steady", "shops": "household"
 		},
 		{
 			"id": "syrus", "name": "Syrus", "sex": "male", "role": "townsperson",
@@ -20,7 +21,7 @@
 		{
 			"id": "quintus_merchant", "name": "Quintus the Merchant", "sex": "male", "role": "merchant",
 			"standing": 38, "money": 300, "tunic": "#e8dcc0",
-			"home": "insula_1", "job": "merchant", "workplace": "market", "schedule": "worker", "habit": "lingers", "shops": "self",
+			"mouths": 2, "household_income": 2, "home": "insula_1", "job": "merchant", "workplace": "market", "schedule": "worker", "habit": "lingers", "shops": "self",
 			"stand_in": "tertius", "daily_income": 24,
 			"_note": "Stands outside the market during working hours, where anyone can ask him for work. Tertius keeps his stall, and hires in his name while he is away (an institor: research/patronage.md section 10)."
 		},
@@ -28,54 +29,66 @@
 			"id": "tertius", "name": "Tertius", "sex": "male", "role": "townsperson",
 			"standing": 12, "money": 15, "tunic": "#7d7770",
 			"employer": "quintus_merchant",
-			"home": "insula_4", "job": "wares_seller", "workplace": "stall_wares", "schedule": "worker", "habit": "steady", "shops": "self",
+			"mouths": 2, "household_income": 2, "home": "insula_4", "job": "wares_seller", "workplace": "stall_wares", "schedule": "worker", "habit": "steady", "shops": "self",
 			"_note": "A free man paid by Quintus to keep his stall of wares."
 		},
 		{
 			"id": "publius_wholesaler", "name": "Publius the Wholesaler", "sex": "male", "role": "townsperson", "standing": 30, "money": 600, "tunic": "#6b7f8f",
-			"home": "insula_3", "job": "wholesaler", "workplace": "horrea", "schedule": "worker", "habit": "steady", "shops": "self",
+			"mouths": 2, "household_income": 2, "home": "insula_3", "job": "wholesaler", "workplace": "horrea", "schedule": "worker", "habit": "steady", "shops": "self",
 			"_note": "Sells goods by the lot at the warehouse by the river (GAME_DESIGN.md 8.4 step 3). A new fictional free man; VERIFY the name and who really sold wholesale (research/trade.md)."
 		},
 		{
-			"id": "numerius_grain", "name": "Numerius the Grain Dealer", "sex": "male", "role": "townsperson", "standing": 30, "money": 600, "tunic": "#a08a4a",
-			"home": "insula_4", "job": "grain_dealer", "workplace": "granary", "schedule": "worker", "habit": "steady", "shops": "self",
+			"id": "numerius_grain", "thrift": "cautious", "name": "Numerius the Grain Dealer", "sex": "male", "role": "townsperson", "standing": 30, "money": 600, "tunic": "#a08a4a",
+			"mouths": 2, "household_income": 2, "home": "insula_4", "job": "grain_dealer", "workplace": "granary", "schedule": "worker", "habit": "steady", "shops": "self",
 			"_note": "Sells grain to the baker from the store by the river (GAME_DESIGN.md 8.5). SIMPLIFIED: one dealer stands for importer and middleman; no Republican source says whom a baker bought from (research/economy.md 4.3). A new fictional free man; VERIFY the name."
 		},
 		{
-			"id": "sextus_cobbler", "name": "Sextus the Cobbler", "sex": "male", "role": "townsperson",
+			"id": "sextus_cobbler", "thrift": "cautious", "name": "Sextus the Cobbler", "sex": "male", "role": "townsperson",
 			"standing": 20, "money": 40, "tunic": "#8b6b4a",
-			"home": "insula_2", "job": "cobbler", "workplace": "workshop", "schedule": "worker", "habit": "early_riser", "shops": "self"
+			"mouths": 2, "household_income": 2, "home": "insula_2", "job": "cobbler", "workplace": "workshop", "schedule": "worker", "habit": "early_riser", "shops": "self"
 		},
 		{
 			"id": "livia", "name": "Livia", "sex": "female", "role": "townsperson",
 			"standing": 25, "money": 30, "tunic": "#4a6b8b",
-			"home": "insula_1", "job": "cloth_seller", "workplace": "stall_cloth", "schedule": "worker", "habit": "homebody", "shops": "self"
+			"mouths": 2, "household_income": 2, "home": "insula_1", "job": "cloth_seller", "workplace": "stall_cloth", "schedule": "worker", "habit": "homebody", "shops": "self"
 		},
 		{
-			"id": "decimus", "name": "Decimus", "sex": "male", "role": "townsperson",
+			"id": "decimus", "thrift": "carefree", "name": "Decimus", "sex": "male", "role": "townsperson",
 			"standing": 22, "money": 20, "tunic": "#5a7a4a",
-			"home": "insula_1", "job": "labourer", "workplace": "market", "schedule": "worker", "habit": "lingers", "shops": "self"
+			"mouths": 2, "household_income": 2, "home": "insula_1", "job": "labourer", "workplace": "market", "schedule": "worker", "habit": "lingers", "shops": "self"
 		},
 		{
 			"id": "aulus_porter", "name": "Aulus the Porter", "sex": "male", "role": "townsperson",
 			"standing": 8, "money": 10, "tunic": "#7d7770",
-			"home": "insula_3", "job": "porter", "workplace": "market", "schedule": "worker", "habit": "late", "shops": "self"
+			"mouths": 2, "household_income": 2, "home": "insula_3", "job": "porter", "workplace": "market", "schedule": "worker", "habit": "late", "shops": "self"
 		},
 		{
-			"id": "fulvia", "name": "Fulvia", "sex": "female", "role": "townsperson",
+			"id": "fulvia", "thrift": "cautious", "name": "Fulvia", "sex": "female", "role": "townsperson",
 			"standing": 6, "money": 8, "tunic": "#7d7770",
-			"home": "insula_3", "job": "vegetable_seller", "workplace": "stall_vegetables", "schedule": "worker", "habit": "early_riser", "shops": "self"
+			"mouths": 2, "household_income": 2, "home": "insula_3", "job": "vegetable_seller", "workplace": "stall_vegetables", "schedule": "worker", "habit": "early_riser", "shops": "self"
 		},
 		{
-			"id": "spurius", "name": "Spurius", "sex": "male", "role": "townsperson",
+			"id": "spurius", "thrift": "carefree", "name": "Spurius", "sex": "male", "role": "townsperson",
 			"standing": 10, "money": 4, "tunic": "#7d7770",
-			"home": "insula_4", "job": "day_labourer", "workplace": "market", "schedule": "worker", "habit": "lingers", "shops": "self",
+			"mouths": 2, "household_income": 2, "home": "insula_4", "job": "day_labourer", "workplace": "market", "schedule": "worker", "habit": "lingers", "shops": "self",
 			"_note": "Looks for work each morning and is not always hired. The first to go hungry."
+		},
+		{
+			"id": "manius_wine", "thrift": "carefree", "name": "Manius the Wine Seller", "sex": "male", "role": "townsperson",
+			"standing": 18, "money": 150, "tunic": "#8a5a6b",
+			"mouths": 2, "household_income": 2, "home": "insula_2", "job": "wine_seller", "workplace": "stall_wine", "schedule": "worker", "habit": "steady", "shops": "self",
+			"_note": "A new fictional free man; VERIFY the name."
+		},
+		{
+			"id": "titinia", "name": "Titinia", "sex": "female", "role": "townsperson",
+			"standing": 12, "money": 100, "tunic": "#5a7f8f",
+			"mouths": 2, "household_income": 2, "home": "insula_4", "job": "fish_seller", "workplace": "stall_fish", "schedule": "worker", "habit": "early_riser", "shops": "self",
+			"_note": "A new fictional free woman; VERIFY the name."
 		},
 		{
 			"id": "marcus_cornelius", "name": "Marcus Cornelius", "sex": "male", "role": "noble",
 			"standing": 90, "money": 50000, "tunic": "#f0ead8", "stripe": "#7b2d8e", "attendants": true,
-			"home": "domus_cornelii", "estate_income": 33000, "schedule": "noble", "habit": "steady", "shops": "none"
+			"mouths": 2, "home": "domus_cornelii", "estate_income": 33000, "schedule": "noble", "habit": "steady", "shops": "none"
 		},
 		{
 			"id": "eros", "name": "Eros", "sex": "male", "role": "townsperson",
@@ -87,7 +100,7 @@
 		{
 			"id": "lucius_fabius", "name": "Senator Lucius Fabius", "sex": "male", "role": "noble",
 			"standing": 85, "money": 40000, "tunic": "#f0ead8", "stripe": "#7b2d8e", "attendants": true,
-			"home": "domus_fabii", "estate_income": 27000, "workplace": "curia", "schedule": "senator", "habit": "steady", "shops": "none"
+			"mouths": 2, "home": "domus_fabii", "estate_income": 27000, "workplace": "curia", "schedule": "senator", "habit": "steady", "shops": "none"
 		},
 		{
 			"id": "fabia", "name": "Fabia", "sex": "female", "role": "noble",
@@ -102,10 +115,10 @@
 			"home": "domus_fabii", "job": "household_slave", "schedule": "household_slave", "habit": "steady", "shops": "household"
 		},
 		{
-			"id": "gaius_rufus", "name": "Gaius Vettius Rufus (equestrian)", "sex": "male", "role": "noble",
+			"id": "gaius_rufus", "thrift": "carefree", "name": "Gaius Vettius Rufus (equestrian)", "sex": "male", "role": "noble",
 			"census_class": "equestrian",
 			"standing": 55, "money": 8000, "tunic": "#e8dcc0", "stripe": "#a33a3a",
-			"home": "domus_vettii", "estate_income": 13000, "schedule": "noble", "habit": "lingers", "shops": "none",
+			"mouths": 2, "home": "domus_vettii", "estate_income": 13000, "schedule": "noble", "habit": "lingers", "shops": "none",
 			"_note": "A lesser man of means with no retinue: the first rung of the ladder, and the patron a poor citizen can reach. Philemon buys his bread."
 		},
 		{

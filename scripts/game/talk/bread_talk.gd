@@ -1,6 +1,13 @@
 class_name BreadTalk
 extends TalkProvider
 ## Buying bread from whoever sells at the counter (GAME_DESIGN.md 8.1).
+## The player keeps their place until they close the conversation, so they can
+## buy a loaf to eat and loaves to carry in one turn.
+
+## A loaf has been bought to eat, and is eaten on stepping away.
+var _to_eat := false
+## The player has had their turn, and leaves the line when the box closes.
+var _served := false
 
 
 func contribute(npc: Person, options: Array) -> String:
@@ -31,7 +38,8 @@ func contribute(npc: Person, options: Array) -> String:
 			var place := town.bread.place_in_queue(main.player)
 			if place == 0 or (place < 0 and town.bread.queue.is_empty()):
 				text += Content.say("bread.today", {"price": Money.text(state.bread().price), "left": state.bread().stock, "money": Money.text(state.player.money)})
-				options.append({"label": Content.say("bread.buy", {"price": Money.text(state.bread().price)}), "call": buy_bread.bind(npc)})
+				if not _to_eat:
+					options.append({"label": Content.say("bread.buy", {"price": Money.text(state.bread().price)}), "call": buy_bread.bind(npc)})
 				options.append({"label": String(Content.dialogue["asks"]["carry"]["buy"]) % Money.text(state.bread().price), "call": buy_bread.bind(npc, true)})
 			elif place > 0:
 				text += "\n\n" + String(lines["in_line"]).replace("{count}", str(place))
@@ -42,14 +50,14 @@ func contribute(npc: Person, options: Array) -> String:
 	return text
 
 
-## Buys a loaf and eats it, or (carry) keeps it to give away or eat later.
+## Buys a loaf to eat, or (carry) one to keep to give away or eat later.
 func buy_bread(npc: Person, carry: bool = false) -> void:
 	var state := main.state
 	var p := state.player
 	if carry and p.loaves >= int(Content.society["favours"]["player_max_loaves"]):
 		main.conversations.talk(npc, String(Content.dialogue["asks"]["carry"]["full"]))
 		return
-	main.town.bread.leave_queue(main.player)
+	_served = true
 	if state.bread().stock <= 0:
 		main.conversations.talk(npc, Content.say("bread.sold_out"))
 		return
@@ -60,5 +68,17 @@ func buy_bread(npc: Person, carry: bool = false) -> void:
 		p.loaves += 1
 		main.conversations.talk(npc, Content.say("bread.bought_carry", {"count": p.loaves}))
 		return
-	Economy.eat_loaf(p)
+	_to_eat = true
 	main.conversations.talk(npc, Content.say("bread.bought_eat"))
+
+
+## The conversation is over: out of the line, and eat what was bought to eat.
+func finish_purchase() -> void:
+	if not _served:
+		return
+	_served = false
+	main.town.bread.leave_queue(main.player)
+	if _to_eat:
+		_to_eat = false
+		Economy.eat_loaf(main.state.player)
+		main.hud.toast(Content.say("bread.ate"), 2.5)

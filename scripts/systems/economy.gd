@@ -105,6 +105,7 @@ static func sell_loaf(state: GameState, payer: Character) -> bool:
 	if state.bread().stock < 1 or payer.money < state.bread().price:
 		return false
 	state.bread().stock -= 1
+	Orders.sold(state.bread(), payer.id)
 	var baker := baker_record(state)
 	if payer != baker:
 		payer.money -= state.bread().price

@@ -1,14 +1,17 @@
 class_name Shipments
 extends RefCounted
 ## Goods that come up the river by boat to a dealer, who stores them and sells
-## them on (GAME_DESIGN.md 8.5). Grain for now. How often boats come and how big
-## they are is data (goods.json, "shipments" and "store"); the dealer is a
+## them on (GAME_DESIGN.md 8.5). Grain for now. How often boats come and how much
+## the dealer wants to hold is data (goods.json, "shipments" and "store"); the dealer is a
 ## business that "deals" the good (businesses.json). The porters and the boat on
 ## the map are in world/porters.gd.
 ##
-## A boat's load waits at the quay until it is carried into the store. The dealer
-## pays for the load when it arrives, and takes no more than he can pay for and
-## has room for. His price rises as the store runs low.
+## The dealer learns how much is asked of them in a day (systems/orders.gd) and
+## orders each boat to match: enough to be comfortable until the next, and more
+## in the autumn against the winter, when fewer boats come and each brings less
+## than was ordered. A load waits at the quay until it is carried into the store.
+## The dealer pays when it arrives, and takes no more than they can pay for and
+## have room for. Their price rises as the store runs low.
 
 
 ## The shipped goods this business deals in.
@@ -49,7 +52,8 @@ static func arrive(state: GameState, business: BusinessState, good: String) -> b
 	if keeper == null:
 		return false
 	var variation := float(cfg["cargo_variation"])
-	var cargo := roundi(float(cfg["cargo"]) * (1.0 + randf_range(-variation, variation)))
+	var share := float(cfg["lean_share"]) if is_lean(state, good) else 1.0
+	var cargo := roundi(order(state, business, good) * share * (1.0 + randf_range(-variation, variation)))
 	var room := float(Content.goods[good]["store"]["capacity"]) - stored(business, good) - afloat(business, good)
 	var cost := maxi(roundi(float(Content.goods[good]["normal_price"]) * float(cfg["cost_share"])), 1)
 	@warning_ignore("integer_division")
@@ -58,6 +62,22 @@ static func arrive(state: GameState, business: BusinessState, good: String) -> b
 	Journal.money(state, keeper, null, cargo * cost, "a boatload of %d %s" % [cargo, Content.goods[good]["unit_plural"]])
 	business.afloat[good] = afloat(business, good) + cargo
 	return cargo > 0
+
+
+## How much the dealer would like on the next boat: what brings them up to their
+## target, less what is in the store and on the way.
+static func order(state: GameState, business: BusinessState, good: String) -> float:
+	var cfg: Dictionary = Content.goods[good]["shipments"]
+	var days := float(Content.goods[good]["store"]["comfortable_days"]) + days_between_boats(state, good)
+	if cfg["stock_up_months"].has(state.clock.month_id()):
+		days += float(cfg["winter_days"])
+	var target := days * Orders.usual(state, good, business.goods[good])
+	return maxf(target - stored(business, good) - afloat(business, good), 0.0)
+
+
+## The store the dealer is comfortable with: below it they ask more.
+static func comfortable(state: GameState, business: BusinessState, good: String) -> float:
+	return Orders.usual(state, good, business.goods[good]) * float(Content.goods[good]["store"]["comfortable_days"])
 
 
 ## Carries up to `amount` of the load from the quay into the store.
@@ -97,13 +117,13 @@ static func days_to_boat(state: GameState, business: BusinessState, good: String
 	return maxi(int(business.next_boat.get(good, state.clock.day_index() + 1)) - state.clock.day_index(), 0)
 
 
-static func is_thin(business: BusinessState, good: String) -> bool:
-	return stored(business, good) < float(Content.goods[good]["store"]["comfortable"])
+static func is_thin(state: GameState, business: BusinessState, good: String) -> bool:
+	return stored(business, good) < comfortable(state, business, good)
 
 
 ## The normal price while the store is well filled; more as it runs low.
 static func reprice(state: GameState, business: BusinessState, good: String) -> void:
 	var info: Dictionary = Content.goods[good]
-	var scarcity := maxf(float(info["store"]["comfortable"]) / maxf(stored(business, good), 1.0), 1.0)
+	var scarcity := maxf(comfortable(state, business, good) / maxf(stored(business, good), 1.0), 1.0)
 	var raw := float(info["normal_price"]) * scarcity * Economy._price_multiplier(state, good)
 	business.goods[good].price = mini(roundi(raw), int(info["store"]["max_price"]))

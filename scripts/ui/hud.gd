@@ -1,12 +1,15 @@
 class_name Hud
 extends Control
 ## The on-screen text during play: the status block (top left), the hint line
-## (bottom) and short messages that fade out ("toasts", top centre).
+## (bottom) and short messages that fade out ("toasts", top centre). Several
+## messages at once are stacked, newest on top, so none erases another.
 
 var _status: Label
 var _prompt: Label
 var _toast: Label
-var _toast_time := 0.0
+## The messages on screen, newest first: {"text", "time" (real seconds left)}.
+var _messages: Array[Dictionary] = []
+const MAX_MESSAGES := 4
 
 
 func _ready() -> void:
@@ -46,17 +49,42 @@ func set_prompt(text: String) -> void:
 	_prompt.text = text
 
 
-## Shows a message for a few real seconds.
+## The hint line would lie across the dialogue box, so it is hidden under one.
+func show_prompt(shown: bool) -> void:
+	_prompt.visible = shown
+
+
+## Shows a message for a few real seconds. An empty one clears them all.
 func toast(msg: String, seconds: float = 4.0) -> void:
-	_toast.text = msg
-	_toast_time = seconds
+	if msg == "":
+		_messages.clear()
+	else:
+		# Said again: it moves to the top instead of showing twice.
+		_messages = _messages.filter(func(m: Dictionary) -> bool: return m["text"] != msg)
+		_messages.push_front({"text": msg, "time": seconds})
+		if _messages.size() > MAX_MESSAGES:
+			_messages.resize(MAX_MESSAGES)
+	_show_messages()
+
+
+## What the messages on screen say, newest first.
+func toast_text() -> String:
+	return _toast.text
+
+
+func _show_messages() -> void:
+	_toast.text = "\n".join(_messages.map(func(m: Dictionary) -> String: return m["text"]))
 
 
 func _process(delta: float) -> void:
-	if _toast_time > 0.0:
-		_toast_time -= delta
-		if _toast_time <= 0.0:
-			_toast.text = ""
+	if _messages.is_empty():
+		return
+	for m in _messages:
+		m["time"] -= delta
+	var before := _messages.size()
+	_messages = _messages.filter(func(m: Dictionary) -> bool: return m["time"] > 0.0)
+	if _messages.size() != before:
+		_show_messages()
 
 
 func _make_label(size: int) -> Label:

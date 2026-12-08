@@ -126,14 +126,19 @@ func start_new_day() -> void:
 	var told := Lending.new_day(main.state)
 	# Before the stalls are stocked, so rent comes out of yesterday's takings.
 	told.append_array(Incomes.new_day(main.state))
+	# What yesterday's trade taught each seller, before they order again.
+	Orders.new_day(main.state)
 	Economy.new_day(main.state)
+	# After the stalls are stocked: what is decided now is for tomorrow.
+	told.append_array(Dinners.new_day(main.state))
+	Household.new_day(main.state)
 	Laws.new_day(main.state)
 	if main.town != null:
 		main.town.on_new_day()
 	main.refresh_crowds()
 	main.hud.toast(Content.say("time.new_day", {"date": main.state.clock.date_text(), "price": Money.text(main.state.bread().price)}), 3.0)
-	if not told.is_empty():
-		main.hud.toast(told[0], 6.0)
+	for line in told:
+		main.hud.toast(line, 6.0)
 
 
 func check_collapse() -> void:
